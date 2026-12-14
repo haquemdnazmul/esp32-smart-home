@@ -5,7 +5,7 @@
 A two-part, support-free box for an **ESP32 30-pin DevKit (USB-C, CH340C)** plugged into the black
 **"TERMINAL ADAPTER FOR ESP32 30PIN"** screw-terminal board.
 
-- **Screwdriver slots in the lid** above both terminal rows, so you can loosen or tighten every terminal screw with the lid on (3 mm flat driver, about 12 mm reach).
+- **Screwdriver slots in the lid** above both terminal rows, so you can loosen or tighten every terminal screw with the lid on (3 mm flat driver with a shaft longer than 35 mm).
 - **Wire slots** in both long walls, level with the terminal wire openings, so wires enter from the side.
 - **USB-C opening** in one end wall, **vents** in the other.
 - **4 standoffs under the lid** for a **4 × 6 cm perfboard** (60 × 40 mm, holes 56 × 36 mm apart), e.g. for MOSFET drivers. The board hangs 6 mm below the lid, between the two screwdriver slots.
