@@ -37,9 +37,9 @@ P = dict(
 
     # ESP32 DevKit plugged into the adapter's female headers
     esp_top=19.0,        # highest part above the adapter board (header + DevKit + module)
-    usb_z=12.0,          # USB-C connector centre height above the adapter board
-    usb_y=0.0,           # USB-C centre offset across the width (0 = middle)
-    usb_w=13.0, usb_h=7.5,
+    usb_z0=5.0, usb_z1=20.0,  # USB-C opening: from / to this height above the inside floor (measured: port centre 16 mm)
+    usb_y=0.0,           # opening centre offset across the width (0 = centred)
+    usb_w=15.0,          # opening width
     win_l=0.0, win_w=20.0, win_x=2.0,    # lid window over the ESP32 (0 = none; the perfboard is there now)
 
     # enclosure (outside size of the base box)
@@ -214,7 +214,7 @@ def build(p):
     b.sub(z_pt + p["wire_z0"], z_pt + p["wire_z1"], wall_y)
     # USB-C opening in the -x end wall
     usb = g.rect(-OL / 2 - 1, -L / 2 + 0.5, p["usb_y"] - p["usb_w"] / 2, p["usb_y"] + p["usb_w"] / 2)
-    b.sub(z_pt + p["usb_z"] - p["usb_h"] / 2, z_pt + p["usb_z"] + p["usb_h"] / 2, usb)
+    b.sub(p["floor"] + p["usb_z0"], p["floor"] + p["usb_z1"], usb)
     # vents in the +x end wall
     vents = np.zeros_like(outline)
     for k in range(-4, 5): vents |= g.rect(L / 2 - 0.5, OL / 2 + 1, k * 5 - 1.0, k * 5 + 1.0)

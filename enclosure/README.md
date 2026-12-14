@@ -7,7 +7,7 @@ A two-part, support-free box for an **ESP32 30-pin DevKit (USB-C, CH340C)** plug
 
 - **Screwdriver slots in the lid** above both terminal rows, so you can loosen or tighten every terminal screw with the lid on (3 mm flat driver with a 40 mm+ shaft).
 - **Wire slots** in both long walls, level with the terminal wire openings, so wires enter from the side.
-- **USB-C opening** in one end wall, **vents** in the other.
+- **USB-C opening** in one end wall: 15 mm wide, centred, 5–20 mm above the inside floor. **Vents** in the other end.
 - **4 standoffs under the lid** for a **4 × 6 cm perfboard** (60 × 40 mm, holes 56 × 36 mm apart), e.g. for MOSFET drivers. The board hangs 6 mm below the lid, between the two screwdriver slots.
 - Lid-screw bosses inside the 4 corners. They have a 45° base, so they print without supports and nothing sticks out of the box.
 - 2 tabs for screwing the box to a wall.
@@ -60,6 +60,6 @@ Measure with a caliper and change these numbers in `make_enclosure.py`:
 | `term_screw_in` | 3.5 | from the long board edge to the terminal screw centres |
 | `wire_z0`, `wire_z1` | 1.5, 7.5 | bottom and top of the wire openings, measured from the board surface |
 | `esp_top` | 19.0 | from the adapter board surface to the top of the plugged-in ESP32 |
-| `usb_z`, `usb_y` | 12.0, 0 | USB-C centre: height above the adapter board; offset from the middle |
+| `usb_z0`, `usb_z1`, `usb_w` | 5, 20, 15 (measured) | USB-C opening: bottom and top above the inside floor, and width (centred) |
 
 If you don't have a caliper, print just the lid first (about 50 min) and lay it on the board as a test fit.
