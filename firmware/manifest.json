@@ -1,0 +1,28 @@
+{
+    "name":  "ESP32 Smart Home",
+    "version":  "3.0",
+    "new_install_prompt_erase":  true,
+    "builds":  [
+                   {
+                       "chipFamily":  "ESP32",
+                       "parts":  [
+                                     {
+                                         "offset":  4096,
+                                         "path":  "bin/bootloader.bin"
+                                     },
+                                     {
+                                         "offset":  32768,
+                                         "path":  "bin/partitions.bin"
+                                     },
+                                     {
+                                         "offset":  57344,
+                                         "path":  "bin/boot_app0.bin"
+                                     },
+                                     {
+                                         "offset":  65536,
+                                         "path":  "bin/esp32-smart-home.bin"
+                                     }
+                                 ]
+                   }
+               ]
+}

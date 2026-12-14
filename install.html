@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1318">
+<link rel="icon" href="icon-192.png">
+<title>Install Smart Home firmware</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+:root{--bg:#0f1318;--card:#1a2029;--card2:#232b36;--line:#2c3542;--text:#eef2f6;--dim:#8d99a8;--accent:#4c9dff;--on:#2fbf62;--warn:#f0b429}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 10px}
+p,li{color:#c3ccd6;line-height:1.55;font-size:15px}
+.card{background:var(--card);border-radius:18px;padding:20px;margin:18px 0}
+.big{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+esp-web-install-button button[slot=activate]{border:0;border-radius:14px;background:var(--accent);color:#fff;font-size:18px;font-weight:800;padding:16px 26px;cursor:pointer}
+.warn{border-left:4px solid var(--warn);background:#2a2410}
+.ok{border-left:4px solid var(--on)}
+code{background:var(--card2);padding:2px 6px;border-radius:6px}
+a{color:#7ab8ff}
+ol{padding-left:20px}
+.ver{color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🏠 Smart Home — install firmware</h1>
+  <p class="ver">ESP32 (ESP32-WROOM-32 / DevKit) · firmware <b id="ver">3.0</b></p>
+
+  <div class="card big">
+    <esp-web-install-button manifest="firmware/manifest.json">
+      <button slot="activate">⚡ Install / update</button>
+      <span slot="unsupported"><b>This browser can't talk to USB.</b> Open this page in <b>Chrome</b> or <b>Edge</b> on a Windows, Mac or Linux laptop.</span>
+      <span slot="not-allowed">This page must be opened over https (use the GitHub Pages link).</span>
+    </esp-web-install-button>
+    <span style="color:var(--dim)">Plug the ESP32 into USB, click the button, pick its COM port.</span>
+  </div>
+
+  <div class="card">
+    <h2>New ESP32</h2>
+    <ol>
+      <li>Connect the ESP32 with a <b>data</b> USB cable (some cables only charge).</li>
+      <li>Click <b>Install / update</b>, choose the port (e.g. <i>CP210x … COM10</i>), then <b>Install</b>.
+          If it asks to <b>erase</b> the device: <b>Yes</b> for a brand-new ESP32.</li>
+      <li>If it hangs at “Connecting…”, hold the <b>BOOT</b> button on the ESP32 until writing starts.</li>
+      <li>Open the app <a href="./">haquemdnazmul.github.io/esp32-smart-home</a> → connect → ⚙︎ Settings → <b>Restore from backup file</b> to load your outputs, sensors and schedules.</li>
+      <li>Set its Wi-Fi in ⚙︎ Settings (or join the hotspot <b>ESP32-Home-Setup</b>, password <code>smarthome123</code>).</li>
+    </ol>
+  </div>
+
+  <div class="card ok">
+    <h2>Updating an ESP32 that is already set up</h2>
+    <p>Click <b>Install / update</b> and answer <b>No</b> when asked to erase. Your outputs, sensors, schedules and Wi-Fi stay on the ESP32.
+       (To be safe, first download a backup in the app: ⚙︎ Settings → <b>Download backup file</b>.)</p>
+  </div>
+
+  <div class="card warn">
+    <h2>No COM port shows up?</h2>
+    <p>The computer needs the USB driver for the chip on your ESP32 board:</p>
+    <ul>
+      <li><b>CP2102 / CP210x</b> (most DevKit boards) → Silicon Labs “CP210x Universal Windows Driver”</li>
+      <li><b>CH340 / CH9102</b> → WCH “CH341SER” driver</li>
+    </ul>
+    <p>Windows: Device Manager → right-click the unknown USB device → Update driver → choose the unzipped driver folder.</p>
+  </div>
+
+  <p class="ver">Other ESP32 models (S3, C3, C6…) need their own build of the firmware — this one is for the original ESP32.
+     Source code: <a href="https://github.com/haquemdnazmul/esp32-smart-home">github.com/haquemdnazmul/esp32-smart-home</a></p>
+</main>
+<script>
+fetch("firmware/manifest.json").then(r => r.json()).then(m => document.getElementById("ver").textContent = m.version).catch(() => {});
+</script>
+</body>
+</html>

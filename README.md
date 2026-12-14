@@ -42,6 +42,23 @@ Either
 
 The ESP32 only supports **2.4 GHz** Wi-Fi.
 
+## Backup, new ESP32, new laptop
+
+**Install or update the firmware — no software needed:**
+open **https://haquemdnazmul.github.io/esp32-smart-home/install.html** in Chrome or Edge on any laptop,
+plug in the ESP32, click **Install / update**.
+- New ESP32: answer *Yes* to erase. Then restore your setup (below) and set its Wi-Fi.
+- Updating: answer *No* to erase — outputs, sensors, schedules and Wi-Fi are kept.
+- No COM port? Install the USB driver (CP210x for most DevKits, CH340/CH9102 for others).
+
+**Back up your setup:** app → ⚙︎ Settings → **Download backup file** (`smart-home-backup-YYYY-MM-DD.json`).
+**Restore:** app → ⚙︎ Settings → **Restore from backup file…** — replaces the outputs, sensors, automations and schedules on the connected ESP32.
+The Wi-Fi password is never stored in the backup.
+
+**Build it yourself on another laptop:** install Arduino IDE 2 → Boards Manager → *esp32 by Espressif Systems* →
+clone this repo → `powershell -ExecutionPolicy Bypass -File tools\build_release.ps1 -Upload COM5`
+(or open `firmware/ESP32_Smart_Home` in Arduino IDE: board *ESP32 Dev Module*, partition *Huge APP*). No extra libraries are needed.
+
 ## Hardware
 
 ESP32 DevKit (ESP32-WROOM-32) + relay module. Default outputs:
@@ -94,6 +111,9 @@ Terminal-friendly extras: `LIGHT ON`, `2 OFF`, `STATUS`, `HELP`.
 
 ```
 index.html               the app (GitHub Pages + embedded in the firmware)
+install.html             one-click web installer (ESP Web Tools)
+firmware/bin/, firmware/manifest.json   ready-to-flash firmware for the installer
+tools/build_release.ps1  build + refresh firmware/bin (+ optional upload)
 manifest.webmanifest     home-screen app info
 icon-*.png               app icons
 firmware/                ESP32 Arduino sketch

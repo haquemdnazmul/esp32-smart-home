@@ -837,6 +837,13 @@ function openSettings() {
     <div id="sOpenWifiBox"></div>
     <button class="btn" id="sTime">Sync clock from this phone</button>
     <hr>
+    <h3>💾 Backup</h3>
+    <p>Save all outputs, sensors, automations and schedules to a file — or load them onto another ESP32. The Wi-Fi password is not saved.</p>
+    <button class="btn" id="sBak">Download backup file</button>
+    <button class="btn" id="sRes">Restore from backup file…</button>
+    <input type="file" id="sResFile" accept=".json,application/json" hidden>
+    <a class="btn" style="text-align:center;text-decoration:none;box-sizing:border-box" href="${APP_URL}install.html" target="_blank">Install / update firmware (laptop) ↗</a>
+    <hr>
     <h3>ESP32 home Wi-Fi</h3>
     <p>Choose the Wi-Fi the ESP32 should join (2.4 GHz only).</p>
     <button class="btn" id="sScan">Scan for networks</button>
@@ -853,6 +860,18 @@ function openSettings() {
   $("sClose").onclick = closeSheet;
   $("sTime").onclick = async () => { const d = await cmd(`TIME ${Math.floor(Date.now() / 1000)} ${-new Date().getTimezoneOffset()}`); if (d && d.ok) toast("Clock synced"); };
   if ($("sDisc")) $("sDisc").onclick = () => { const l = link; closeSheet(); showConnect(); l.close(); };
+  $("sBak").onclick = downloadBackup;
+  $("sRes").onclick = () => $("sResFile").click();
+  $("sResFile").onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    let b;
+    try { b = JSON.parse(await f.text()); } catch (_) { return toast("That file is not a Smart Home backup"); }
+    if (b.app !== "esp32-smart-home" || !Array.isArray(b.outs)) return toast("That file is not a Smart Home backup");
+    if (!confirm(`Restore "${f.name}"?\n\n${b.outs.length} outputs, ${(b.sensors || []).length} sensors, ${(b.sched || []).length} schedules.\nEverything set up on this ESP32 now will be replaced.`)) return;
+    closeSheet();
+    await restoreBackup(b);
+  };
   $("sScan").onclick = async () => {
     $("sScan").disabled = true; $("sScan").textContent = "Scanning…";
     const d = await cmd("SCAN", 15000);
@@ -897,6 +916,58 @@ function renderSettingsInfo() {
     box.innerHTML = `<button class="btn" id="sOpenWifi">Open the app over Wi-Fi (${esc(w.ip)})</button>`;
     $("sOpenWifi").onclick = () => { location.href = "http://" + w.ip + "/"; };
   } else box.innerHTML = "";
+}
+
+/* ---------------- Backup / restore ---------------- */
+function backupObject(d) {
+  return {
+    app: "esp32-smart-home", version: 1, fw: d.fw, saved: new Date().toISOString(),
+    outs: d.outs.map(o => ({name: o.name, pin: o.pin, inv: o.inv, icon: o.icon})),
+    sensors: d.sensors.map(s => ({name: s.name, type: s.type, kind: s.kind, pin: s.pin, pin2: s.pin2, inv: s.inv, pull: s.pull,
+      rule: {en: s.rule.en, m: s.rule.m, op: s.rule.op, th: s.rule.th, out: s.rule.out, act: s.rule.act, rev: s.rule.rev, hold: s.rule.hold}})),
+    sched: d.sched.map(s => ({en: s.en, out: s.out, h: s.h, m: s.m, days: s.days, act: s.act})),
+  };
+}
+function downloadBackup() {
+  const txt = JSON.stringify(backupObject(data), null, 2);
+  const now = new Date(), stamp = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([txt], {type: "application/json"}));
+  a.download = `smart-home-backup-${stamp}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Backup file saved");
+}
+async function restoreBackup(b) {
+  const steps = [];
+  for (let i = 0; i < data.sensors.length; i++) steps.push("SENDEL 0");
+  for (let i = 0; i < data.sched.length; i++) steps.push("SCHDEL 0");
+  for (let i = 0; i < data.outs.length; i++) steps.push("DEL 0");
+  b.outs.slice(0, data.max || 8).forEach((o, i) => {
+    steps.push("ADD", `PIN ${i} ${o.pin}`, `NAME ${i} ${o.name}`, `ICON ${i} ${o.icon || "plug"}`, `INV ${i} ${o.inv ? 1 : 0}`);
+  });
+  (b.sensors || []).slice(0, data.maxSen || 8).forEach((s, k) => {
+    const r = s.rule || {};
+    steps.push(`SENSET new ${s.type} ${s.kind} ${s.pin} ${s.pin2 ?? -1} ${s.inv ? 1 : 0} ${s.pull ? 1 : 0} ${s.name}`);
+    if (r.en) steps.push(`SENRULE ${k} 1 ${r.m || 0} ${r.op || 0} ${r.th ?? 0} ${r.out} ${r.act ? 1 : 0} ${r.rev ? 1 : 0} ${r.hold || 0}`);
+  });
+  (b.sched || []).slice(0, data.maxSch || 16).forEach(s => steps.push(`SCHSET new ${s.en ? 1 : 0} ${s.out} ${s.h} ${s.m} ${s.days} ${s.act ? 1 : 0}`));
+
+  const problems = [];
+  sheetOpen = "restore";       // pause polling while restoring
+  for (let n = 0; n < steps.length; n++) {
+    $("toast").textContent = `Restoring… ${Math.round(n / steps.length * 100)} %`; $("toast").classList.add("show");
+    try {
+      const d = await link.send(steps[n], 10000);
+      if (d && !d.ok) problems.push(`${steps[n].split(" ").slice(0, 2).join(" ")}: ${d.msg}`);
+      if (d && d.outs) data = d;
+    } catch (e) { problems.push(steps[n] + ": " + e.message); }
+  }
+  sheetOpen = null;
+  const d = await cmd("GET");
+  if (problems.length) { toast("Restore finished"); alert("Restored, with some problems:\n\n" + problems.slice(0, 8).join("\n")); }
+  else toast("Backup restored ✔", 3500);
+  return problems;
 }
 
 /* keep in sync with the ESP32 (sensor values, other phones, timers) */
