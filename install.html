@@ -67,6 +67,22 @@ ol{padding-left:20px}
     <p>Windows: Device Manager → right-click the unknown USB device → Update driver → choose the unzipped driver folder.</p>
   </div>
 
+  <div class="card">
+    <h2>🧩 Supported boards</h2>
+    <p>The firmware is for the <b>original ESP32</b> chip with <b>4 MB flash or more</b>. After installing, the app shows the exact model:
+       ⚙︎ Settings → <b>Device details</b>.</p>
+    <ul>
+      <li>✅ <b>ESP32-WROOM-32E / 32UE</b> (chip ESP32-D0WD-V3), the recommended module</li>
+      <li>✅ ESP32-WROOM-32D / 32U, ESP32-WROOM-32 (older versions)</li>
+      <li>✅ ESP32-WROVER / WROVER-B / WROVER-E (the extra PSRAM isn't used)</li>
+      <li>✅ ESP32-PICO-D4, ESP32-PICO-V3, ESP32-MINI-1</li>
+      <li>✅ Dev boards: ESP32 DevKitC V4, DOIT ESP32 DevKit V1, NodeMCU-32S, WEMOS/LOLIN D32</li>
+      <li>❌ ESP32-S3, ESP32-C3, ESP32-C6: different chips, need their own build (not made yet)</li>
+      <li>❌ ESP32-S2 (no Bluetooth), ESP32-H2 (no Wi-Fi), ESP8266, boards with 2 MB flash</li>
+    </ul>
+    <p>Buying another one? Search for <b>“ESP32 DevKitC WROOM-32E 4MB”</b> or <b>“ESP32 DevKit V1”</b>. A CP2102 or CH340 USB chip both work.</p>
+  </div>
+
   <p class="ver">Other ESP32 models (S3, C3, C6…) need their own build of the firmware — this one is for the original ESP32.
      Source code: <a href="https://github.com/haquemdnazmul/esp32-smart-home">github.com/haquemdnazmul/esp32-smart-home</a></p>
 </main>

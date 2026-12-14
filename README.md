@@ -42,6 +42,19 @@ Either
 
 The ESP32 only supports **2.4 GHz** Wi-Fi.
 
+## Board model and supported boards
+
+The firmware reads the chip from the ESP32 itself. In the app, open ⚙︎ Settings → **Device details** to see:
+- the module (best guess), chip, revision, CPU, flash, PSRAM and MAC addresses
+- the firmware version, and whether a newer one is published
+- whether this board is supported, plus the full list of supported boards
+
+Each board advertises over Bluetooth as `ESP32-Home-XXXX` (the end of its MAC address), so several boards can be told apart.
+
+| Supported (original ESP32, 4 MB flash or more) | Not supported yet |
+|---|---|
+| ESP32-WROOM-32E/32UE (recommended), -32D/-32U, -32 · WROVER (PSRAM unused) · PICO-D4 / PICO-V3 / MINI-1 · DevKitC V4, DOIT DevKit V1, NodeMCU-32S, LOLIN D32 | ESP32-S3 / C3 / C6 (need their own build) · S2 (no Bluetooth) · H2 (no Wi-Fi) · ESP8266 · 2 MB flash boards |
+
 ## Backup, new ESP32, new laptop
 
 **Install or update the firmware — no software needed:**

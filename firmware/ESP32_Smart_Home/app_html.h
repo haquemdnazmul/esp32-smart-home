@@ -80,6 +80,12 @@ label{font-size:13px;color:var(--dim);font-weight:600}
 .sw small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
 .info{background:var(--card2);border-radius:12px;padding:12px;font-size:14px;line-height:1.6;margin-bottom:12px}
 .info b{color:var(--text)}
+.kv{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+.kv td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.kv td:first-child{color:var(--dim);width:42%}
+.blist{list-style:none;padding:0;margin:0 0 12px}
+.blist li{background:var(--card2);border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:14px;line-height:1.45}
+.dim{color:var(--dim)}
 .hint{font-size:13px;background:#1d2633;border-left:3px solid var(--accent);padding:10px 12px;border-radius:8px;color:#b9c4d0}
 .hint.warn{border-color:var(--warn)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
@@ -834,6 +840,7 @@ function openSettings() {
   openSheet("settings", `
     <h3>Settings</h3>
     <div class="info" id="sInfo"></div>
+    <button class="btn" id="sDev">📟 Device details, updates &amp; supported boards</button>
     <div id="sOpenWifiBox"></div>
     <button class="btn" id="sTime">Sync clock from this phone</button>
     <hr>
@@ -858,6 +865,7 @@ function openSettings() {
     <button class="btn" id="sClose">Close</button>`);
   renderSettingsInfo();
   $("sClose").onclick = closeSheet;
+  $("sDev").onclick = openDeviceInfo;
   $("sTime").onclick = async () => { const d = await cmd(`TIME ${Math.floor(Date.now() / 1000)} ${-new Date().getTimezoneOffset()}`); if (d && d.ok) toast("Clock synced"); };
   if ($("sDisc")) $("sDisc").onclick = () => { const l = link; closeSheet(); showConnect(); l.close(); };
   $("sBak").onclick = downloadBackup;
@@ -908,6 +916,7 @@ function renderSettingsInfo() {
   const w = data.wifi || {}, t = data.time || {};
   $("sInfo").innerHTML = `Connected by: <b>${link.kind === "ble" ? "Bluetooth" : "Wi-Fi"}</b><br>
     Device: <b>${esc(data.dev)}</b> · firmware ${esc(data.fw)}<br>
+    ${data.board ? `Board: <b>${esc(data.board.module)}</b><br>Chip: <b>${esc(data.board.chip)}</b> rev ${esc(data.board.rev)}<br>` : ""}
     ESP32 Wi-Fi: <b>${w.mode === "ap" ? "Setup hotspot " + esc(w.ssid) : (w.connected ? esc(w.ssid) + " (" + w.rssi + " dBm)" : "not connected")}</b><br>
     Address: <b>${esc(w.ip || "-")}</b>${w.mode === "sta" ? " · " + esc(w.host) : ""}<br>
     Clock: <b>${t.set ? esc(t.local) : "not set"}</b>`;
@@ -916,6 +925,90 @@ function renderSettingsInfo() {
     box.innerHTML = `<button class="btn" id="sOpenWifi">Open the app over Wi-Fi (${esc(w.ip)})</button>`;
     $("sOpenWifi").onclick = () => { location.href = "http://" + w.ip + "/"; };
   } else box.innerHTML = "";
+}
+
+/* ---------------- Device details, update check, supported boards ---------------- */
+const SUPPORTED = [
+  ["ESP32-WROOM-32E / 32UE", "recommended — current module (chip ESP32-D0WD-V3)"],
+  ["ESP32-WROOM-32D / 32U, ESP32-WROOM-32", "older versions of the same module"],
+  ["ESP32-WROVER / WROVER-B / WROVER-E", "works; the extra PSRAM isn't used"],
+  ["ESP32-PICO-D4, ESP32-PICO-V3, ESP32-MINI-1", "e.g. PICO-KIT, M5Stack Atom, TinyPICO"],
+  ["Dev boards with these modules", "ESP32 DevKitC (V4), DOIT ESP32 DevKit V1, NodeMCU-32S, WEMOS/LOLIN D32, Lolin32"],
+];
+const NOT_SUPPORTED = [
+  ["ESP32-S3, ESP32-C3, ESP32-C6", "different chips — need their own firmware build (not made yet)"],
+  ["ESP32-S2", "no Bluetooth"],
+  ["ESP32-H2", "no Wi-Fi"],
+  ["ESP8266 / NodeMCU v2-v3", "different chip, no Bluetooth"],
+  ["Boards with only 2 MB flash (ESP32-D2WD)", "firmware needs 4 MB flash"],
+];
+function fmtBytes(n) { return n >= 1048576 ? (n / 1048576).toFixed(n % 1048576 ? 1 : 0) + " MB" : Math.round(n / 1024) + " KB"; }
+function fmtUp(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + " d " : "") + (d || h ? h + " h " : "") + m + " min"; }
+function verCmp(a, b) { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; }
+function boardSupport(b) {
+  if (!b) return {ok: false, txt: "This firmware is older and doesn't report the board — update it."};
+  if (b.target !== "esp32") return {ok: false, txt: `${b.chip} is not supported by this firmware.`};
+  if (b.flash && b.flash < 4194304) return {ok: false, txt: `Only ${fmtBytes(b.flash)} flash — this firmware needs 4 MB.`};
+  return {ok: true, txt: "This board is fully supported."};
+}
+function deviceText(d) {
+  const b = d.board || {};
+  return [
+    `Device: ${d.dev}`, `Firmware: ${d.fw}`,
+    `Board (likely): ${b.module}`, `Chip: ${b.chip} rev ${b.rev}, ${b.cores} cores @ ${b.mhz} MHz`,
+    `Flash: ${fmtBytes(b.flash)} (${b.flashMHz} MHz)`, `PSRAM: ${b.psram ? fmtBytes(b.psram) : (b.psramChip ? "on board, not used" : "none")}`,
+    `Wi-Fi MAC: ${b.mac}`, `Bluetooth MAC: ${b.btmac}`,
+    `Arduino core ${b.core}, ESP-IDF ${b.idf}, built ${b.build}`,
+  ].join("\n");
+}
+function openDeviceInfo() {
+  const d = data, b = d.board || {};
+  const sup = boardSupport(d.board);
+  const row = (k, v) => `<tr><td>${k}</td><td><b>${v}</b></td></tr>`;
+  const list = (arr, mark) => arr.map(([n, t]) => `<li><b>${mark} ${esc(n)}</b><br><span class="dim">${esc(t)}</span></li>`).join("");
+  openSheet("device", `
+    <h3>📟 Device details</h3>
+    <div class="info" style="border-left:4px solid ${sup.ok ? "var(--on)" : "var(--warn, #f0b429)"}">${sup.ok ? "✅" : "⚠️"} ${esc(sup.txt)}</div>
+    ${d.board ? `<table class="kv">
+      ${row("Bluetooth name", esc(d.dev))}
+      ${row("Board / module", esc(b.module) + ' <span class="dim">(best guess)</span>')}
+      ${row("Chip", esc(b.chip))}
+      ${row("Chip revision", esc(b.rev))}
+      ${row("CPU", `${b.cores} cores · ${b.mhz} MHz`)}
+      ${row("Flash", `${fmtBytes(b.flash)} · ${b.flashMHz} MHz`)}
+      ${row("PSRAM", b.psram ? fmtBytes(b.psram) : (b.psramChip ? "on board (not used)" : "none"))}
+      ${row("Radio", [b.wifi && "Wi-Fi 2.4 GHz", b.bt && "Bluetooth Classic", b.ble && "BLE"].filter(Boolean).join(" · "))}
+      ${row("Wi-Fi MAC", esc(b.mac))}
+      ${row("Bluetooth MAC", esc(b.btmac))}
+      ${row("Firmware", `${esc(d.fw)} <span class="dim">built ${esc(b.build)}</span>`)}
+      ${row("App space used", `${fmtBytes(b.sketch)} of ${fmtBytes(b.sketchMax)} (${Math.round(b.sketch / b.sketchMax * 100)} %)`)}
+      ${row("Software", `Arduino-ESP32 ${esc(b.core)} · ESP-IDF ${esc(b.idf)}`)}
+      ${row("Running for", fmtUp(d.up || 0))}
+      ${row("Free memory", fmtBytes(d.heap || 0))}
+      ${row("Last start", esc(b.reset))}
+    </table>
+    <button class="btn" id="dCopy">Copy details</button>` : ""}
+    <h3 style="margin-top:18px">⬆️ Firmware update</h3>
+    <div class="info" id="dUpd">Checking for updates…</div>
+    <a class="btn" style="text-align:center;text-decoration:none;box-sizing:border-box;display:block" href="${APP_URL}install.html" target="_blank">Open the firmware installer (laptop, Chrome/Edge) ↗</a>
+    <h3 style="margin-top:18px">🧩 Boards this software supports</h3>
+    <ul class="blist">${list(SUPPORTED, "✅")}</ul>
+    <p class="dim" style="font-size:13px">Buying another one? Look for <b>“ESP32 DevKitC WROOM-32E, 4 MB”</b> or <b>“ESP32 DevKit V1”</b> — USB chip CP2102 or CH340 both work.</p>
+    <h3>Not supported yet</h3>
+    <ul class="blist">${list(NOT_SUPPORTED, "❌")}</ul>
+    <button class="btn" id="dClose">Close</button>`);
+  $("dClose").onclick = closeSheet;
+  if ($("dCopy")) $("dCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(deviceText(d)); toast("Details copied"); }
+    catch (_) { prompt("Copy the details:", deviceText(d)); }
+  };
+  fetch(APP_URL + "firmware/manifest.json", {cache: "no-store"}).then(r => r.json()).then(m => {
+    if (!$("dUpd")) return;
+    const c = verCmp(m.version, d.fw);
+    $("dUpd").innerHTML = c > 0
+      ? `🆕 Firmware <b>${esc(m.version)}</b> is available (this ESP32 has ${esc(d.fw)}).<br>Update it from a laptop with the installer below — your setup is kept.`
+      : `✅ Up to date — firmware <b>${esc(d.fw)}</b> is the newest${c < 0 ? " (newer than the published " + esc(m.version) + ")" : ""}.`;
+  }).catch(() => { if ($("dUpd")) $("dUpd").textContent = "Couldn't check for updates (no internet on this phone?). Newest version: see the installer page."; });
 }
 
 /* ---------------- Backup / restore ---------------- */

@@ -46,6 +46,11 @@
 #include <time.h>
 #include <sys/time.h>
 #include "driver/gpio.h"
+#include "esp_chip_info.h"
+#include "esp_mac.h"
+#include "esp_flash.h"
+#include "esp_system.h"
+#include "esp_arduino_version.h"
 #include "app_html.h"
 
 // ---------------- Settings ----------------
@@ -53,7 +58,7 @@ const char* DEVICE_NAME   = "ESP32-Home";
 const char* MDNS_NAME     = "esp32home";
 const char* SETUP_AP_SSID = "ESP32-Home-Setup";
 const char* SETUP_AP_PASS = "smarthome123";
-const char* FW_VERSION    = "3.0";
+const char* FW_VERSION    = "3.1";
 
 const int MAX_OUT = 8;
 const int MAX_SEN = 8;
@@ -602,13 +607,95 @@ void addPinList(String& j, const char* key, const int* a, int n) {
   j += "]";
 }
 
+/* ---------------- Board identification ---------------- */
+String devName = DEVICE_NAME;   // gets "-XXXX" (end of the MAC) at boot so several boards can be told apart
+String boardInfo;               // JSON object, built once at boot
+
+static const char* resetReasonText(esp_reset_reason_t r) {
+  switch (r) {
+    case ESP_RST_POWERON:  return "Power on";
+    case ESP_RST_SW:       return "Restart (software)";
+    case ESP_RST_PANIC:    return "Crash (panic)";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:      return "Watchdog";
+    case ESP_RST_BROWNOUT: return "Brown-out (low power)";
+    case ESP_RST_EXT:      return "Reset button";
+    case ESP_RST_DEEPSLEEP:return "Wake from deep sleep";
+    default:               return "Other";
+  }
+}
+
+// Best guess of the module/board from the chip package, revision and flash/PSRAM size.
+static String guessModule(const String& chip, int rev, uint32_t flashMB, bool psram) {
+  if (chip.startsWith("ESP32-PICO-V3")) return "ESP32-PICO-V3 SiP / ESP32-MINI-1";
+  if (chip.startsWith("ESP32-PICO-D4")) return "ESP32-PICO-D4 SiP (e.g. PICO-KIT, M5 Atom, TinyPICO)";
+  if (chip.startsWith("ESP32-U4WDH"))   return "ESP32-MINI-1 / MINI-1U";
+  if (chip.startsWith("ESP32-D2WD"))    return "ESP32-D2WD (2 MB flash inside the chip)";
+  if (chip.startsWith("ESP32-D0WDR2"))  return "ESP32-WROVER-E (2 MB PSRAM inside the chip)";
+  String fam = psram ? "ESP32-WROVER" : "ESP32-WROOM-32";
+  String var;
+  if (rev >= 300)                       var = psram ? "-E / -IE"  : "E / 32UE";
+  else if (chip == "ESP32-D0WD")        var = psram ? "-B"        : "D / 32U";
+  else                                  var = psram ? ""          : " (first version)";
+  String m = fam + var;
+  if (flashMB) m += ", " + String(flashMB) + " MB flash";
+  return m;
+}
+
+void buildBoardInfo() {
+  esp_chip_info_t ci; esp_chip_info(&ci);
+  uint8_t mac[6]; esp_read_mac(mac, ESP_MAC_WIFI_STA);
+  uint8_t bmac[6]; esp_read_mac(bmac, ESP_MAC_BT);
+  char macS[18], bmacS[18], sfx[6];
+  snprintf(macS, sizeof(macS), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  snprintf(bmacS, sizeof(bmacS), "%02X:%02X:%02X:%02X:%02X:%02X", bmac[0], bmac[1], bmac[2], bmac[3], bmac[4], bmac[5]);
+  snprintf(sfx, sizeof(sfx), "%02X%02X", mac[4], mac[5]);
+  devName = String(DEVICE_NAME) + "-" + sfx;
+
+  uint32_t phys = 0;
+  esp_flash_get_physical_size(NULL, &phys);
+  uint32_t flashMB = phys / (1024 * 1024);
+  uint32_t psram = ESP.getPsramSize();
+  bool psramChip = psram > 0 || (ci.features & CHIP_FEATURE_EMB_PSRAM);
+  String chip = ESP.getChipModel();
+  int rev = ESP.getChipRevision();          // major*100 + minor
+  char revS[12]; snprintf(revS, sizeof(revS), "v%d.%d", rev / 100, rev % 100);
+
+  String j = "{";
+  j += "\"chip\":\"" + chip + "\"";
+  j += ",\"target\":\"" CONFIG_IDF_TARGET "\"";
+  j += ",\"rev\":\""; j += revS; j += "\"";
+  j += ",\"cores\":"; j += ci.cores;
+  j += ",\"mhz\":"; j += ESP.getCpuFreqMHz();
+  j += ",\"flash\":"; j += phys;
+  j += ",\"flashSet\":"; j += ESP.getFlashChipSize();
+  j += ",\"flashMHz\":"; j += ESP.getFlashChipSpeed() / 1000000;
+  j += ",\"psram\":"; j += psram;
+  j += ",\"psramChip\":"; j += psramChip ? "true" : "false";
+  j += ",\"wifi\":"; j += (ci.features & CHIP_FEATURE_WIFI_BGN) ? "true" : "false";
+  j += ",\"bt\":"; j += (ci.features & CHIP_FEATURE_BT) ? "true" : "false";
+  j += ",\"ble\":"; j += (ci.features & CHIP_FEATURE_BLE) ? "true" : "false";
+  j += ",\"module\":\"" + jsonEsc(guessModule(chip, rev, flashMB, psramChip)) + "\"";
+  j += ",\"mac\":\""; j += macS; j += "\"";
+  j += ",\"btmac\":\""; j += bmacS; j += "\"";
+  j += ",\"sketch\":"; j += ESP.getSketchSize();
+  j += ",\"sketchMax\":"; j += ESP.getFreeSketchSpace();
+  j += ",\"core\":\"" ESP_ARDUINO_VERSION_STR "\"";
+  j += ",\"idf\":\""; j += esp_get_idf_version(); j += "\"";
+  j += ",\"build\":\"" __DATE__ " " __TIME__ "\"";
+  j += ",\"reset\":\""; j += resetReasonText(esp_reset_reason()); j += "\"";
+  j += "}";
+  boardInfo = j;
+}
+
 String stateJson(bool ok, const String& msg) {
   String j;
   j.reserve(4096);
   unsigned long now = millis();
   j += "{\"ok\":"; j += ok ? "true" : "false";
   j += ",\"msg\":\""; j += jsonEsc(msg);
-  j += "\",\"dev\":\""; j += DEVICE_NAME;
+  j += "\",\"dev\":\""; j += devName;
   j += "\",\"fw\":\""; j += FW_VERSION;
   j += "\",\"wifi\":{\"mode\":\""; j += apMode ? "ap" : "sta";
   j += "\",\"connected\":"; j += (!apMode && WiFi.status() == WL_CONNECTED) ? "true" : "false";
@@ -617,6 +704,9 @@ String stateJson(bool ok, const String& msg) {
   j += "\",\"host\":\""; j += MDNS_NAME; j += ".local\"";
   j += ",\"rssi\":"; j += apMode ? 0 : WiFi.RSSI();
   j += "}";
+  j += ",\"board\":"; j += boardInfo;
+  j += ",\"up\":"; j += (unsigned long)(millis() / 1000);
+  j += ",\"heap\":"; j += ESP.getFreeHeap();
 
   struct tm t;
   j += ",\"time\":{\"set\":";
@@ -1129,6 +1219,8 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.printf("\nESP32 Smart Home firmware %s\n", FW_VERSION);
+  buildBoardInfo();
+  Serial.printf("Board: %s %s, %s\n", ESP.getChipModel(), devName.c_str(), boardInfo.c_str());
 
   prefs.begin("sys", true); tzMin = prefs.getInt("tz", 540); prefs.end();
 
@@ -1152,8 +1244,8 @@ void setup() {
   for (int i = 0; i < nOut; i++) applyOut(i);
   for (int k = 0; k < nSen; k++) setupSensor(k);
 
-  BTStatus st = ble.begin(DEVICE_NAME);
-  if (st) Serial.printf("Bluetooth LE ready: '%s'\n", DEVICE_NAME);
+  BTStatus st = ble.begin(devName.c_str());
+  if (st) Serial.printf("Bluetooth LE ready: '%s'\n", devName.c_str());
   else Serial.printf("Bluetooth LE failed: %s\n", st.toString());
 
   startWifi();
