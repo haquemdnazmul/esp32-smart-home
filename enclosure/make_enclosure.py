@@ -37,13 +37,13 @@ P = dict(
 
     # ESP32 DevKit plugged into the adapter's female headers
     esp_top=19.0,        # highest part above the adapter board (header + DevKit + module)
-    usb_z0=5.0, usb_z1=20.0,  # USB-C opening: from / to this height above the inside floor (measured: port centre 16 mm)
+    usb_z0=10.0, usb_z1=20.0, # USB-C opening: from / to this height above the inside floor (measured: port centre 16 mm)
     usb_y=0.0,           # opening centre offset across the width (0 = centred)
     usb_w=15.0,          # opening width
     win_l=0.0, win_w=20.0, win_x=2.0,    # lid window over the ESP32 (0 = none; the perfboard is there now)
 
     # enclosure (outside size of the base box)
-    inner_h=50.0,        # inside height, floor to underside of the lid
+    inner_h=60.0,        # inside height, floor to underside of the lid
     boss=7.0, boss_len=14.0,   # lid-screw bosses in the inside corners
     # perfboard screwed under the lid (4 x 6 cm prototype board); set lpcb_l=0 for none
     lpcb_l=60.0, lpcb_w=40.0, lpcb_hx=56.0, lpcb_hy=36.0,

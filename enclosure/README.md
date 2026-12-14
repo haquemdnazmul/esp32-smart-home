@@ -5,23 +5,23 @@
 A two-part, support-free box for an **ESP32 30-pin DevKit (USB-C, CH340C)** plugged into the black
 **"TERMINAL ADAPTER FOR ESP32 30PIN"** screw-terminal board.
 
-- **Screwdriver slots in the lid** above both terminal rows, so you can loosen or tighten every terminal screw with the lid on (3 mm flat driver with a 40 mm+ shaft).
+- **Screwdriver slots in the lid** above both terminal rows, so you can loosen or tighten every terminal screw with the lid on (3 mm flat driver with a 50 mm+ shaft).
 - **Wire slots** in both long walls, level with the terminal wire openings, so wires enter from the side.
-- **USB-C opening** in one end wall: 15 mm wide, centred, 5–20 mm above the inside floor. **Vents** in the other end.
+- **USB-C opening** in one end wall: 15 mm wide, centred, 10–20 mm above the inside floor. **Vents** in the other end.
 - **4 standoffs under the lid** for a **4 × 6 cm perfboard** (60 × 40 mm, holes 56 × 36 mm apart), e.g. for MOSFET drivers. The board hangs 6 mm below the lid, between the two screwdriver slots.
 - Lid-screw bosses inside the 4 corners. They have a 45° base, so they print without supports and nothing sticks out of the box.
 - 2 tabs for screwing the box to a wall.
 
 | | Length | Width | Height |
 |---|---|---|---|
-| Terminal board (measured) | 78 mm | 63 mm | 50 mm space needed |
-| **Inside** (board + 0.8 mm clearance each side) | **79.6 mm** | **64.6 mm** | **50 mm** |
-| **Outside, base** (2.2 mm walls, 2 mm floor) | **84 mm** | **69 mm** | **52 mm** |
-| Outside, closed with the lid (2.4 mm) | 84 | 69 | **54.4** |
+| Terminal board (measured) | 78 mm | 63 mm | 60 mm space wanted |
+| **Inside** (board + 0.8 mm clearance each side) | **79.6 mm** | **64.6 mm** | **60 mm** |
+| **Outside, base** (2.2 mm walls, 2 mm floor) | **84 mm** | **69 mm** | **62 mm** |
+| Outside, closed with the lid (2.4 mm) | 84 | 69 | **64.4** |
 | With the wall tabs | 106 | 69 | |
 
-Screwdriver reach from the top of the lid down to the terminal screws is about **36 mm**, so use a screwdriver with a shaft of 40 mm or more.
-There are about 17 mm between the top of the ESP32 and the underside of the perfboard, for the components hanging down from the perfboard.
+Screwdriver reach from the top of the lid down to the terminal screws is about **46 mm**, so use a screwdriver with a shaft of 50 mm or more.
+There are about 27 mm between the top of the ESP32 and the underside of the perfboard, for the components hanging down from the perfboard.
 
 ## Files
 
@@ -35,7 +35,7 @@ There are about 17 mm between the top of the ESP32 and the underside of the perf
 ## Printing (checked in Bambu Studio)
 
 - PLA or PETG, 0.2 mm layers, 2 walls, 15–20 % infill, **no supports**.
-- About 7.5 h and ~57 g for both parts (`both_parts_one_plate.stl`, 106 × 148 mm on the plate).
+- About 8.4 h and ~63 g for both parts (`both_parts_one_plate.stl`, 106 × 148 mm on the plate).
 - The bridges over the wire slots and the USB opening print fine without supports.
 
 ## Hardware
@@ -60,6 +60,6 @@ Measure with a caliper and change these numbers in `make_enclosure.py`:
 | `term_screw_in` | 3.5 | from the long board edge to the terminal screw centres |
 | `wire_z0`, `wire_z1` | 1.5, 7.5 | bottom and top of the wire openings, measured from the board surface |
 | `esp_top` | 19.0 | from the adapter board surface to the top of the plugged-in ESP32 |
-| `usb_z0`, `usb_z1`, `usb_w` | 5, 20, 15 (measured) | USB-C opening: bottom and top above the inside floor, and width (centred) |
+| `usb_z0`, `usb_z1`, `usb_w` | 10, 20, 15 (measured) | USB-C opening: bottom and top above the inside floor, and width (centred) |
 
 If you don't have a caliper, print just the lid first (about 50 min) and lay it on the board as a test fit.
