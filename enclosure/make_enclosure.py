@@ -20,8 +20,8 @@ import numpy as np
 # ------------------------------------------------------------------ parameters (mm)
 P = dict(
     # screw-terminal adapter board
-    pcb_l=63.5,          # length (USB end to the other end)
-    pcb_w=57.0,          # width (terminal row to terminal row)
+    pcb_l=78.0,          # length (USB end to the other end)   - measured by the user
+    pcb_w=63.0,          # width (terminal row to terminal row) - measured by the user
     pcb_t=1.6,           # thickness
     hole_inset=3.5,      # mounting-hole centre distance from each board edge
     standoff_h=5.0,      # gap under the board
@@ -29,7 +29,7 @@ P = dict(
     screw_pilot=2.6,     # M3 self-tapping pilot hole (use 2.2 for M2.5)
 
     # screw terminals (along both long edges)
-    term_row_len=56.0,   # length of a terminal row
+    term_row_len=72.0,   # length of a terminal row (wire slot + screwdriver slot length)
     term_screw_in=3.5,   # screw centre distance from the board's long edge
     term_h=10.0,         # top of the terminal block above the board
     wire_z0=1.5,         # wire opening: from this height above the board ...
@@ -43,7 +43,7 @@ P = dict(
     win_l=0.0, win_w=20.0, win_x=2.0,    # lid window over the ESP32 (0 = none; the perfboard is there now)
 
     # enclosure (outside size of the base box)
-    box_l=78.0, box_w=63.0, box_h=50.0,
+    inner_h=50.0,        # inside height, floor to underside of the lid
     boss=7.0, boss_len=14.0,   # lid-screw bosses in the inside corners
     # perfboard screwed under the lid (4 x 6 cm prototype board); set lpcb_l=0 for none
     lpcb_l=60.0, lpcb_w=40.0, lpcb_hx=56.0, lpcb_hy=36.0,
@@ -165,9 +165,9 @@ def mesh_volume(T):
 
 # ------------------------------------------------------------------ the enclosure
 def build(p):
-    OL, OW = p["box_l"], p["box_w"]                                      # outside (exact)
-    L, W = OL - 2 * p["wall"], OW - 2 * p["wall"]                         # inside
-    H = p["box_h"]                                                        # top of the base walls
+    L, W = p["pcb_l"] + 2 * p["clear"], p["pcb_w"] + 2 * p["clear"]       # inside = board + clearance
+    OL, OW = L + 2 * p["wall"], W + 2 * p["wall"]                         # outside = inside + walls
+    H = p["floor"] + p["inner_h"]                                         # top of the base walls
     assert p["pcb_w"] + 2 * p["clear"] <= W + 1e-6, "terminal board is wider than the inside of the box"
     assert p["pcb_l"] + 2 * p["clear"] <= L + 1e-6, "terminal board is longer than the inside of the box"
     z_pb = p["floor"] + p["standoff_h"]; z_pt = z_pb + p["pcb_t"]
