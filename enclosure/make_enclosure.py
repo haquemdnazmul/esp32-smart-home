@@ -40,9 +40,15 @@ P = dict(
     usb_z=12.0,          # USB-C connector centre height above the adapter board
     usb_y=0.0,           # USB-C centre offset across the width (0 = middle)
     usb_w=13.0, usb_h=7.5,
-    win_l=46.0, win_w=20.0, win_x=2.0,   # lid window over the ESP32 (set win_l=0 for no window)
+    win_l=0.0, win_w=20.0, win_x=2.0,    # lid window over the ESP32 (0 = none; the perfboard is there now)
 
-    # enclosure
+    # enclosure (outside size of the base box)
+    box_l=78.0, box_w=63.0, box_h=50.0,
+    boss=7.0, boss_len=14.0,   # lid-screw bosses in the inside corners
+    # perfboard screwed under the lid (4 x 6 cm prototype board); set lpcb_l=0 for none
+    lpcb_l=60.0, lpcb_w=40.0, lpcb_hx=56.0, lpcb_hy=36.0,
+    lpcb_x=0.0, lpcb_y=0.0, lpcb_standoff=6.0, lpcb_standoff_d=5.0,
+    lpcb_pilot=1.8,      # M2 self-tapping screw (2.0 mm holes in the board)
     clear=0.8,           # gap between the board and the walls
     wall=2.2, floor=2.0, lid_t=2.4,
     lip_h=2.5, lip_t=1.6, lip_clear=0.3,
@@ -159,36 +165,51 @@ def mesh_volume(T):
 
 # ------------------------------------------------------------------ the enclosure
 def build(p):
-    L, W = p["pcb_l"] + 2 * p["clear"], p["pcb_w"] + 2 * p["clear"]       # inside
-    OL, OW = L + 2 * p["wall"], W + 2 * p["wall"]                         # outside
+    OL, OW = p["box_l"], p["box_w"]                                      # outside (exact)
+    L, W = OL - 2 * p["wall"], OW - 2 * p["wall"]                         # inside
+    H = p["box_h"]                                                        # top of the base walls
+    assert p["pcb_w"] + 2 * p["clear"] <= W + 1e-6, "terminal board is wider than the inside of the box"
+    assert p["pcb_l"] + 2 * p["clear"] <= L + 1e-6, "terminal board is longer than the inside of the box"
     z_pb = p["floor"] + p["standoff_h"]; z_pt = z_pb + p["pcb_t"]
-    H = z_pt + p["esp_top"] + 1.0                                         # top of the base walls
-    posts = [(sx * (L / 2 + p["wall"] * 0.55), sy * (W / 2 + p["wall"] * 0.55)) for sx in (-1, 1) for sy in (-1, 1)]
+    bx = -L / 2 + p["clear"] + p["pcb_l"] / 2                             # board pushed to the USB (-x) end
     ext = p["tab_len"] + 1
-    g = Grid(-OL / 2 - ext, OL / 2 + ext, -OW / 2 - 4, OW / 2 + 4, p["res"])
+    g = Grid(-OL / 2 - ext, OL / 2 + ext, -OW / 2 - 2, OW / 2 + 2, p["res"])
 
     outline = g.rrect(0, 0, OL, OW, 3.0)
-    for x, y in posts: outline |= g.circle(x, y, p["post_d"])
     inner = g.rrect(0, 0, L, W, 1.0)
+    s = p["boss"]                                                         # corner boss size (from the inner walls)
+    corners = [(sx, sy) for sx in (-1, 1) for sy in (-1, 1)]
+    post_xy = [(sx * (L / 2 - s / 2), sy * (W / 2 - s / 2)) for sx, sy in corners]
+    def corner_sq(size):
+        m = np.zeros_like(outline)
+        if size <= 0: return m
+        for sx, sy in corners:
+            m |= g.rect(sx * L / 2, sx * (L / 2 - size), sy * W / 2, sy * (W / 2 - size))
+        return m & inner
 
     # ---------- base
     b = Part(g)
     b.add(0, H, outline)
     b.sub(p["floor"], H + 1, inner)
     tabs = np.zeros_like(outline); tab_holes = np.zeros_like(outline)
-    for s in (-1, 1):
-        tx = s * (OL / 2 + p["tab_len"] / 2 - 0.5)
-        tabs |= g.rrect(tx, 0, p["tab_len"] + 1, p["tab_w"], 2.0)
-        tab_holes |= g.circle(s * (OL / 2 + p["tab_len"] / 2), 0, p["tab_hole"])
+    for sgn in (-1, 1):
+        tabs |= g.rrect(sgn * (OL / 2 + p["tab_len"] / 2 - 0.5), 0, p["tab_len"] + 1, p["tab_w"], 2.0)
+        tab_holes |= g.circle(sgn * (OL / 2 + p["tab_len"] / 2), 0, p["tab_hole"])
     b.add(0, p["tab_t"], tabs); b.sub(0, p["tab_t"], tab_holes)
     hx, hy = p["pcb_l"] / 2 - p["hole_inset"], p["pcb_w"] / 2 - p["hole_inset"]
-    holes = [(sx * hx, sy * hy) for sx in (-1, 1) for sy in (-1, 1)]
-    for x, y in holes:
+    for sx, sy in corners:
+        x, y = bx + sx * hx, sy * hy
         b.add(p["floor"] - 0.01, z_pb, g.circle(x, y, p["standoff_d"]))
         b.sub(0, z_pb + 0.01, g.circle(x, y, p["screw_pilot"]))
-    for x, y in posts: b.sub(H - p["post_depth"], H + 1, g.circle(x, y, p["screw_pilot"]))
+    # lid-screw bosses hanging in the inside corners, with a 45-degree base so they print without support
+    z_boss = H - p["boss_len"]
+    b.add(z_boss, H, corner_sq(s))
+    step = 0.3
+    for k in range(1, int(s / step) + 1):
+        b.add(z_boss - k * step, z_boss - (k - 1) * step + 0.001, corner_sq(s - k * step))
+    for x, y in post_xy: b.sub(H - p["post_depth"], H + 1, g.circle(x, y, p["screw_pilot"]))
     # wire slots in both long walls, in line with the terminal openings
-    wall_y = g.rect(-p["term_row_len"] / 2, p["term_row_len"] / 2, -OW, OW) & ~g.rrect(0, 0, L - 0.01, W - 0.01, 1.0) & outline
+    wall_y = g.rect(bx - p["term_row_len"] / 2, bx + p["term_row_len"] / 2, -OW, OW) & outline & ~inner
     wall_y &= (np.abs(g.Y) > W / 2 - 0.5)
     b.sub(z_pt + p["wire_z0"], z_pt + p["wire_z1"], wall_y)
     # USB-C opening in the -x end wall
@@ -197,7 +218,7 @@ def build(p):
     # vents in the +x end wall
     vents = np.zeros_like(outline)
     for k in range(-4, 5): vents |= g.rect(L / 2 - 0.5, OL / 2 + 1, k * 5 - 1.0, k * 5 + 1.0)
-    b.sub(z_pt + 2, H - 4, vents)
+    b.sub(z_pt + 2, min(z_boss - s - 2, H - 4), vents)
 
     # ---------- lid (built in place on top of the base, turned over afterwards)
     li = Part(g)
@@ -205,16 +226,28 @@ def build(p):
     li.add(top0, top1, outline)
     lip_out = g.rrect(0, 0, L - 2 * p["lip_clear"], W - 2 * p["lip_clear"], 1.0)
     lip_in = g.rrect(0, 0, L - 2 * (p["lip_clear"] + p["lip_t"]), W - 2 * (p["lip_clear"] + p["lip_t"]), 1.0)
-    li.add(H - p["lip_h"], top0 + 0.01, lip_out & ~lip_in)
-    sy = p["pcb_w"] / 2 - p["term_screw_in"]
+    lip = lip_out & ~lip_in
+    for sx, sy in corners:                                                # leave room for the corner bosses
+        lip &= ~g.rect(sx * L, sx * (L / 2 - s - 0.4), sy * W, sy * (W / 2 - s - 0.4))
+    li.add(H - p["lip_h"], top0 + 0.01, lip)
+    sy_ = p["pcb_w"] / 2 - p["term_screw_in"]
     slots = np.zeros_like(outline)
-    for s in (-1, 1): slots |= g.rrect(0, s * sy, p["term_row_len"] + 1, p["slot_w"], p["slot_w"] / 2 - 0.01)
+    for sgn in (-1, 1): slots |= g.rrect(bx, sgn * sy_, p["term_row_len"] + 1, p["slot_w"], p["slot_w"] / 2 - 0.01)
     li.sub(H - p["lip_h"] - 1, top1 + 1, slots)
     if p["win_l"] > 0: li.sub(H - p["lip_h"] - 1, top1 + 1, g.rrect(p["win_x"], 0, p["win_l"], p["win_w"], 2.0))
-    for x, y in posts:
+    # standoffs for the perfboard under the lid
+    if p["lpcb_l"] > 0:
+        for sx, sy in corners:
+            x, y = p["lpcb_x"] + sx * p["lpcb_hx"] / 2, p["lpcb_y"] + sy * p["lpcb_hy"] / 2
+            li.add(top0 - p["lpcb_standoff"], top0 + 0.01, g.circle(x, y, p["lpcb_standoff_d"]))
+            li.sub(top0 - p["lpcb_standoff"] - 1, top1 - 0.8, g.circle(x, y, p["lpcb_pilot"]))
+        overlap = slots & g.rrect(p["lpcb_x"], p["lpcb_y"], p["lpcb_l"], p["lpcb_w"], 0.5)
+        assert not overlap.any(), "the lid PCB would cover a screwdriver slot"
+    for x, y in post_xy:
         li.sub(top0 - 1, top1 + 1, g.circle(x, y, p["lid_hole"]))
         li.sub(top1 - p["cbore_h"], top1 + 1, g.circle(x, y, p["cbore_d"]))
-    return b, li, dict(L=L, W=W, OL=OL, OW=OW, H=H, z_pt=z_pt)
+    return b, li, dict(L=L, W=W, OL=OL, OW=OW, H=H, z_pt=z_pt, bx=bx,
+                       driver=H + p["lid_t"] - (z_pt + p["term_h"]), space=H - (z_pt + p["esp_top"]))
 
 # ------------------------------------------------------------------ preview
 def render(parts, path, size=(1400, 760)):
@@ -265,8 +298,9 @@ if __name__ == "__main__":
     print(f"one plate: {ext[0]:.1f} x {ext[1]:.1f} mm footprint")
     for nm, T, part in (("base", Tb, base), ("lid", Tl, lid)):
         print(f"{nm}: {len(T)} triangles, mesh volume {mesh_volume(T)/1000:.2f} cm3, model volume {volume_of(part)/1000:.2f} cm3")
-    print("outside {OL:.1f} x {OW:.1f} mm, base height {H:.1f} mm".format(**dims))
-    lift = np.array([0, 0, 18.0])
+    print("outside {OL:.1f} x {OW:.1f} mm, base height {H:.1f} mm, inside {L:.1f} x {W:.1f} mm".format(**dims))
+    print("screwdriver reach from lid top to terminal screws: {driver:.1f} mm; space above ESP32: {space:.1f} mm".format(**dims))
+    lift = np.array([0, 0, 25.0])
     render([(Tb, np.zeros(3), (90, 150, 230)), (Tl, lift, (250, 170, 70))], here / "preview.png")
     render([(Tb, np.zeros(3), (90, 150, 230))], here / "preview_base.png")
     print("wrote base.stl, lid.stl, preview.png, preview_base.png")

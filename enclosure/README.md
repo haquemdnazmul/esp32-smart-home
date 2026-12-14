@@ -8,23 +8,34 @@ A two-part, support-free box for an **ESP32 30-pin DevKit (USB-C, CH340C)** plug
 - **Screwdriver slots in the lid** above both terminal rows, so you can loosen or tighten every terminal screw with the lid on (3 mm flat driver, about 12 mm reach).
 - **Wire slots** in both long walls, level with the terminal wire openings, so wires enter from the side.
 - **USB-C opening** in one end wall, **vents** in the other.
-- **Window** in the lid over the ESP32, so you can see the LEDs and press BOOT/EN.
-- 4 corner posts for the lid screws, and 2 tabs for screwing the box to a wall.
+- **4 standoffs under the lid** for a **4 × 6 cm perfboard** (60 × 40 mm, holes 56 × 36 mm apart), e.g. for MOSFET drivers. The board hangs 6 mm below the lid, between the two screwdriver slots.
+- Lid-screw bosses inside the 4 corners. They have a 45° base, so they print without supports and nothing sticks out of the box.
+- 2 tabs for screwing the box to a wall.
 
-Outside size: **69.5 × 63 × 31 mm**. Base height 28.6 mm, lid 2.4 mm.
+| | Length | Width | Height |
+|---|---|---|---|
+| Base box (outside) | **78 mm** | **63 mm** | **50 mm** |
+| With lid | 78 | 63 | 52.4 |
+| With wall tabs | 100 | 63 | |
+| Inside | 73.6 | 58.6 | 48 |
+
+The terminal board sits at the USB end (0.8 mm from the wall), which leaves about 9 mm of free space at the vent end.
+Screwdriver reach from the top of the lid down to the terminal screws is about **34 mm**, so use a screwdriver with a shaft longer than 35 mm.
+There are about 15 mm between the top of the ESP32 and the underside of the perfboard, for the components hanging down from the perfboard.
 
 ## Files
 
 | File | |
 |---|---|
 | `base.stl` | print as is (floor on the bed) |
-| `lid.stl` | already turned over: top face on the bed, lip pointing up |
+| `lid.stl` | already turned over: top face on the bed, lip and standoffs pointing up |
+| `both_parts_one_plate.stl` | base and lid side by side, ready to print together |
 | `make_enclosure.py` | the parametric model; change the numbers at the top and run `python make_enclosure.py` (needs Python 3, numpy and Pillow) |
 
 ## Printing (checked in Bambu Studio)
 
 - PLA or PETG, 0.2 mm layers, 2 walls, 15–20 % infill, **no supports**.
-- About 4.5 h and ~33 g for both parts.
+- About 6.6 h and ~50 g for both parts (`both_parts_one_plate.stl`, 100 × 136 mm on the plate).
 - The bridges over the wire slots and the USB opening print fine without supports.
 
 ## Hardware
@@ -33,6 +44,7 @@ Outside size: **69.5 × 63 × 31 mm**. Base height 28.6 mm, lid 2.4 mm.
 |---|---|---|
 | 4 | M3 × 6 self-tapping screws (or M3 × 8) | adapter board into the standoffs |
 | 4 | M3 × 10–12 screws | lid into the corner posts (2.6 mm pilot holes, counterbored lid) |
+| 4 | M2 × 6 self-tapping screws | perfboard under the lid (1.8 mm pilot holes) |
 | 2 | M4 screws or wood screws | wall-mounting tabs |
 
 ## Before you print: measure your board
