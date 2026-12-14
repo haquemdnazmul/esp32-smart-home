@@ -16,20 +16,21 @@ const char APP_HTML[] PROGMEM = R"APPHTML(<!DOCTYPE html>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Smart Home</title>
 <style>
-:root{--bg:#0f1318;--card:#1a2029;--card2:#232b36;--line:#2c3542;--text:#eef2f6;--dim:#8d99a8;--on:#2fbf62;--onbg:#173a26;--accent:#4c9dff;--danger:#e5534b}
+:root{--bg:#0f1318;--card:#1a2029;--card2:#232b36;--line:#2c3542;--text:#eef2f6;--dim:#8d99a8;--on:#2fbf62;--onbg:#173a26;--accent:#4c9dff;--warn:#f0b429;--danger:#e5534b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif}
-body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body{padding:env(safe-area-inset-top) 0 calc(70px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:14px 16px 10px;background:var(--bg)}
 .title{font-size:22px;font-weight:800;flex:1;white-space:nowrap}
-.pill{font-size:12px;padding:5px 10px;border-radius:99px;background:var(--card2);color:var(--dim);white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:12px;padding:5px 10px;border-radius:99px;background:var(--card2);color:var(--dim);white-space:nowrap;max-width:40vw;overflow:hidden;text-overflow:ellipsis}
 .pill.ok{background:var(--onbg);color:#8fe3ad}
 .hbtn{border:0;background:var(--card2);color:var(--text);height:36px;min-width:36px;padding:0 12px;border-radius:99px;font-size:15px;font-weight:600}
 .hbtn.active{background:var(--accent)}
-main{padding:4px 16px 40px;max-width:640px;margin:0 auto}
+main{padding:4px 16px 30px;max-width:640px;margin:0 auto}
 h2{font-size:20px;margin:10px 0 14px}
 h3{margin:0 0 6px;font-size:17px}
+h4{margin:16px 0 6px;font-size:15px}
 p{color:var(--dim);font-size:14px;line-height:1.45;margin:6px 0 12px}
 .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px}
 button{font:inherit}
@@ -37,11 +38,12 @@ button{font:inherit}
 .btn.primary{background:var(--accent)}
 .btn.on{background:var(--on)}
 .btn.danger{background:transparent;color:var(--danger);border:1px solid #5a2b2b}
+.btn.small{display:inline-block;width:auto;padding:9px 14px;font-size:14px;margin:0}
 .btn:disabled{opacity:.45}
 input,select{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);margin:4px 0 12px}
 label{font-size:13px;color:var(--dim);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:128px;padding:16px;border:0;border-radius:20px;background:var(--card);color:var(--text);text-align:left;transition:background .15s,transform .1s}
+.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:128px;padding:16px;border:0;border-radius:20px;background:var(--card);color:var(--text);text-align:left;transition:background .15s,transform .1s;cursor:pointer;user-select:none}
 .tile:active{transform:scale(.97)}
 .tile .ico{font-size:34px;line-height:1;filter:grayscale(.85) opacity(.65)}
 .tile .nm{font-size:16px;font-weight:700;margin-top:auto;word-break:break-word}
@@ -51,14 +53,24 @@ label{font-size:13px;color:var(--dim);font-weight:600}
 .tile.on .st{color:#8fe3ad;font-weight:700}
 .tile .dot{position:absolute;top:16px;right:16px;width:12px;height:12px;border-radius:50%;background:#3a4452}
 .tile.on .dot{background:var(--on);box-shadow:0 0 10px var(--on)}
+.tile .tmr{position:absolute;right:8px;bottom:8px;border:0;background:var(--card2);color:var(--dim);border-radius:99px;font-size:13px;padding:6px 9px;min-width:34px}
+.tile .tmr.run{background:#3b2f10;color:var(--warn);font-weight:700}
 .tile.editing{outline:2px dashed var(--line)}
-.tile.editing .dot{display:none}
+.tile.editing .dot,.tile.editing .tmr{display:none}
 .tile .pen{position:absolute;top:12px;right:14px;font-size:15px;color:var(--dim)}
 .tile.add{align-items:center;justify-content:center;color:var(--dim);background:transparent;border:2px dashed var(--line)}
-.row{display:flex;gap:10px}
+.sens{min-height:120px}
+.sens .val{font-size:24px;font-weight:800;margin-top:auto}
+.sens .val small{font-size:14px;color:var(--dim);font-weight:600}
+.sens.act{background:#2a2410}
+.sens.act .val{color:var(--warn)}
+.sens.err .val{font-size:15px;color:var(--danger)}
+.sens .ico{filter:none}
+.sens .rl{font-size:12px;color:var(--dim)}
+.row{display:flex;gap:10px;align-items:center}
 .row .btn{flex:1}
+.row>input,.row>select{flex:1}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
-.sheet[hidden]{display:none}
 .panel{width:100%;max-width:640px;max-height:92vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}
 .icons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0 14px}
 .icons button{border:2px solid transparent;background:var(--card2);border-radius:12px;height:48px;font-size:24px}
@@ -68,18 +80,48 @@ label{font-size:13px;color:var(--dim);font-weight:600}
 .sw small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
 .info{background:var(--card2);border-radius:12px;padding:12px;font-size:14px;line-height:1.6;margin-bottom:12px}
 .info b{color:var(--text)}
-.nets button{display:flex;justify-content:space-between;width:100%;border:0;background:var(--card2);color:var(--text);padding:12px;border-radius:10px;margin-bottom:6px;font-size:15px}
-.nets small{color:var(--dim)}
-.hint{font-size:13px}
+.hint{font-size:13px;background:#1d2633;border-left:3px solid var(--accent);padding:10px 12px;border-radius:8px;color:#b9c4d0}
+.hint.warn{border-color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chip{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:99px;padding:9px 14px;font-size:14px;font-weight:600}
+.chip.sel{background:var(--accent);border-color:var(--accent)}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;margin:6px 0 12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--dim);padding:10px 6px;border-radius:10px;font-size:14px;font-weight:700}
+.seg button.sel{background:var(--accent);color:#fff}
+.list .item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px;cursor:pointer}
+.list .item .big{font-size:24px;font-weight:800;min-width:74px}
+.list .item .mid{flex:1;min-width:0}
+.list .item .mid div:first-child{font-weight:700}
+.list .item .mid div+div{font-size:13px;color:var(--dim)}
+.list .item.off{opacity:.5}
+.tog{position:relative;width:50px;height:30px;flex:none}
+.tog input{opacity:0;width:0;height:0;margin:0}
+.tog span{position:absolute;inset:0;background:#3a4452;border-radius:99px;transition:.2s}
+.tog span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.tog input:checked+span{background:var(--on)}
+.tog input:checked+span:before{transform:translateX(20px)}
+.pins{width:100%;border-collapse:collapse;font-size:14px}
+.pins td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.pins td:first-child{font-weight:800;white-space:nowrap;width:64px}
+.pins tr.used td:nth-child(2){color:#ffd08a;font-weight:700}
+.pins tr.free td:nth-child(2){color:#8fe3ad;font-weight:700}
+.pins tr.used{cursor:pointer}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--card2);color:var(--dim);margin:2px 3px 0 0}
+.tag.a{background:#1d3350;color:#9cc7ff}.tag.t{background:#2f2440;color:#d2b3ff}.tag.i{background:#3b2f10;color:#ffd08a}
+.note{font-size:12px;color:var(--dim);margin-top:3px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;background:#141a21;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;border:0;background:transparent;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;padding:4px 0}
+nav.tabs button span{font-size:21px}
+nav.tabs button.sel{color:var(--accent)}
 .empty{text-align:center;padding:40px 10px;color:var(--dim)}
-#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:#000c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:#000d;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </style>
 </head>
 <body>
 <header>
-  <div class="title">Smart Home</div>
+  <div class="title" id="ttl">Smart Home</div>
   <div class="pill" id="pill">Not connected</div>
   <button class="hbtn" id="editBtn" hidden>Edit</button>
   <button class="hbtn" id="setBtn" hidden aria-label="Settings">⚙︎</button>
@@ -98,18 +140,45 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
       <p>Your phone and the ESP32 must be on the same Wi-Fi. The ESP32 opens this same app.</p>
       <input id="addr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="esp32home.local or 192.168.x.x">
       <button class="btn" id="wifiBtn">Open over Wi-Fi</button>
-      <p class="hint">First time? Join the Wi-Fi <b>ESP32-Home-Setup</b> (password <b>smarthome123</b>) and open <b>192.168.4.1</b>, or connect by Bluetooth and set the Wi-Fi in ⚙︎ Settings.</p>
+      <p style="font-size:13px">First time? Join the Wi-Fi <b>ESP32-Home-Setup</b> (password <b>smarthome123</b>) and open <b>192.168.4.1</b>, or connect by Bluetooth and set the Wi-Fi in ⚙︎ Settings.</p>
     </div>
   </section>
 
-  <section id="home" hidden>
+  <section id="tab-home" hidden>
     <div class="grid" id="grid"></div>
     <div class="row" id="allRow" style="margin-top:14px">
       <button class="btn on" id="allOn">All on</button>
       <button class="btn" id="allOff">All off</button>
     </div>
   </section>
+
+  <section id="tab-sensors" hidden>
+    <div class="grid" id="sgrid"></div>
+  </section>
+
+  <section id="tab-sched" hidden>
+    <div id="clock" class="info"></div>
+    <div class="list" id="slist"></div>
+    <button class="btn primary" id="schAdd">＋ Add schedule</button>
+  </section>
+
+  <section id="tab-pins" hidden>
+    <div class="info" id="pinSum"></div>
+    <div class="seg" id="pinFilter">
+      <button data-f="all" class="sel">All</button><button data-f="free">Free</button><button data-f="used">Used</button>
+    </div>
+    <table class="pins" id="pinTable"></table>
+    <h4>Not available</h4>
+    <p style="font-size:13px">GPIO 0 (BOOT button) · 1 &amp; 3 (USB serial) · 6–11 (flash memory) · 12 (sets flash voltage at boot)</p>
+  </section>
 </main>
+
+<nav class="tabs" id="tabs" hidden>
+  <button data-t="home" class="sel"><span>🏠</span>Home</button>
+  <button data-t="sensors"><span>📡</span>Sensors</button>
+  <button data-t="sched"><span>⏰</span>Schedules</button>
+  <button data-t="pins"><span>📌</span>Pins</button>
+</nav>
 
 <div class="sheet" id="sheet" hidden><div class="panel" id="panel"></div></div>
 <div id="toast"></div>
@@ -122,9 +191,48 @@ const NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";   // phone -> ESP32
 const NUS_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";   // ESP32 -> phone
 const ICONS = {light:"💡",lamp:"🛋️",led:"🔴",fan:"🌀",ac:"❄️",heater:"🔥",tv:"📺",speaker:"🔊",
   pump:"💧",plant:"🪴",plug:"🔌",power:"⚡",door:"🚪",lock:"🔒",garage:"🚗",bell:"🔔",camera:"📷",alarm:"🚨"};
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+/* Sensor presets: kind -> how to set it up and show it */
+const SENSORS = [
+  {g:"Digital (ON / OFF)", items:[
+    {k:"motion", n:"Motion (PIR, HC-SR501)", t:"digital", i:"🏃", on:"Motion", off:"Clear", inv:0, pull:0, hint:"OUT → pin, VCC → 5V, GND → GND. Output is 3.3 V, safe for the ESP32."},
+    {k:"door", n:"Door / window (reed switch)", t:"digital", i:"🚪", on:"Open", off:"Closed", inv:0, pull:1, hint:"Wire the reed switch between the pin and GND. Magnet near = closed."},
+    {k:"button", n:"Push button / switch", t:"digital", i:"🔘", on:"Pressed", off:"Released", inv:1, pull:1, hint:"Wire the button between the pin and GND."},
+    {k:"ir", n:"IR obstacle sensor", t:"digital", i:"🚧", on:"Obstacle", off:"Clear", inv:1, pull:1, hint:"OUT → pin, VCC → 3.3V. Output goes LOW when something is in front."},
+    {k:"flame", n:"Flame sensor (DO)", t:"digital", i:"🔥", on:"Flame!", off:"No flame", inv:1, pull:1, hint:"DO → pin, VCC → 3.3V. Adjust the blue knob for sensitivity."},
+    {k:"rain", n:"Rain sensor (DO)", t:"digital", i:"🌧️", on:"Rain", off:"Dry", inv:1, pull:1, hint:"DO → pin, VCC → 3.3V. For a rain amount use the analog Rain/Water type."},
+    {k:"sound", n:"Sound sensor (DO)", t:"digital", i:"👂", on:"Sound", off:"Quiet", inv:0, pull:0, hint:"DO → pin, VCC → 3.3V. If it shows Sound all the time, tick “Active when LOW”."},
+    {k:"ttp223", n:"Touch module (TTP223)", t:"digital", i:"👆", on:"Touched", off:"Not touched", inv:0, pull:0, hint:"I/O → pin, VCC → 3.3V, GND → GND."},
+    {k:"vibration", n:"Vibration (SW-420)", t:"digital", i:"📳", on:"Vibration", off:"Still", inv:0, pull:0, hint:"DO → pin, VCC → 3.3V."},
+    {k:"tilt", n:"Tilt switch", t:"digital", i:"📐", on:"Tilted", off:"Level", inv:0, pull:1, hint:"Wire between the pin and GND."},
+    {k:"float", n:"Water float switch", t:"digital", i:"🛟", on:"Water high", off:"Water low", inv:1, pull:1, hint:"Wire between the pin and GND. Tick/untick “Active when LOW” to match your switch."},
+    {k:"leak", n:"Water leak (DO)", t:"digital", i:"💦", on:"Leak!", off:"Dry", inv:1, pull:1, hint:"DO → pin, VCC → 3.3V."},
+    {k:"hall", n:"Hall / magnet sensor", t:"digital", i:"🧲", on:"Magnet", off:"No magnet", inv:1, pull:1, hint:"OUT → pin, VCC → 3.3V."},
+    {k:"digital", n:"Other digital input", t:"digital", i:"🔢", on:"Active", off:"Inactive", inv:0, pull:0, hint:"Any 3.3 V signal. Never connect 5 V signals directly to the ESP32."},
+  ]},
+  {g:"Analog (0–100 %)", items:[
+    {k:"light", n:"Light (LDR module, AO)", t:"analog", i:"☀️", inv:1, hint:"AO → pin, VCC → 3.3V. 100 % = bright."},
+    {k:"soil", n:"Soil moisture (AO)", t:"analog", i:"🪴", inv:1, hint:"AO → pin, VCC → 3.3V. 100 % = wet."},
+    {k:"gas", n:"Gas / smoke (MQ-2, MQ-135…, AO)", t:"analog", i:"💨", inv:0, hint:"MQ sensors need 5V for the heater. Their AO can reach 5 V — use a divider (10k + 20k) to the pin. Needs ~1 min warm-up."},
+    {k:"water", n:"Water level / rain (AO)", t:"analog", i:"💧", inv:0, hint:"AO → pin, VCC → 3.3V."},
+    {k:"pot", n:"Potentiometer / knob", t:"analog", i:"🎚️", inv:0, hint:"Outer legs → 3.3V and GND, middle leg → pin."},
+    {k:"analog", n:"Other analog input", t:"analog", i:"📈", inv:0, hint:"0–3.3 V signal. Higher voltages need a divider."},
+  ]},
+  {g:"Temperature & humidity", items:[
+    {k:"dht11", n:"DHT11 (temp + humidity)", t:"dht11", i:"🌡️", hint:"DATA → pin, VCC → 3.3V. Modules with 3 pins already have the pull-up resistor."},
+    {k:"dht22", n:"DHT22 / AM2302 (temp + humidity)", t:"dht22", i:"🌡️", hint:"DATA → pin, VCC → 3.3V. Bare 4-pin sensors need a 10k resistor DATA → 3.3V."},
+    {k:"ds18b20", n:"DS18B20 (temperature, waterproof)", t:"ds18b20", i:"🌡️", hint:"DATA (yellow) → pin, red → 3.3V, black → GND, plus a 4.7k resistor DATA → 3.3V. One sensor per pin."},
+  ]},
+  {g:"Distance", items:[
+    {k:"ultrasonic", n:"Ultrasonic distance (HC-SR04)", t:"ultrasonic", i:"📏", hint:"TRIG → pin, ECHO → echo pin, VCC → 5V. ECHO is 5 V: use a divider (1k + 2k) or an HC-SR04P (3.3 V version)."},
+  ]},
+];
+const PRESET = {}; SENSORS.forEach(g => g.items.forEach(p => PRESET[p.k] = p));
 
 const $ = id => document.getElementById(id);
-let link = null, data = null, editMode = false, pollBusy = false, sheetOpen = null;
+let link = null, data = null, editMode = false, pollBusy = false, sheetOpen = null, tab = "home", pinFilter = "all";
+let timerEnds = {};
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const onDevicePage = location.protocol === "http:" && !/github\.io$/.test(location.hostname) && location.hostname !== "localhost";
 
@@ -133,6 +241,8 @@ function toast(msg, ms = 2600) {
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms);
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+const pad2 = n => String(n).padStart(2, "0");
+function fmtLeft(s) { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${pad2(m)}:${pad2(x)}` : `${m}:${pad2(x)}`; }
 
 /* ---------------- transports ---------------- */
 function wifiLink() {
@@ -175,7 +285,7 @@ async function bleLink(device) {
 
   function send(cmd, timeout = 8000) {
     const job = chain.then(() => new Promise(async (resolve, reject) => {
-      const t = setTimeout(() => { pending = null; reject(new Error("ESP32 did not answer")); }, timeout);
+      const t = setTimeout(() => { pending = null; text = ""; reject(new Error("ESP32 did not answer")); }, timeout);
       pending = line => { clearTimeout(t); try { resolve(JSON.parse(line)); } catch (e) { reject(new Error("Bad reply")); } };
       try {
         const bytes = enc.encode(cmd + "\n");
@@ -195,7 +305,8 @@ async function bleLink(device) {
 /* ---------------- connect screen ---------------- */
 function showConnect(msg) {
   link = null; data = null; editMode = false; closeSheet();
-  $("home").hidden = true; $("connect").hidden = false;
+  ["tab-home","tab-sensors","tab-sched","tab-pins"].forEach(id => $(id).hidden = true);
+  $("connect").hidden = false; $("tabs").hidden = true;
   $("editBtn").hidden = $("setBtn").hidden = true;
   $("pill").textContent = "Not connected"; $("pill").className = "pill";
   if (msg) toast(msg);
@@ -230,39 +341,90 @@ function setupConnectScreen() {
   };
 }
 
-/* ---------------- main screen ---------------- */
+/* ---------------- main ---------------- */
 async function start() {
-  const d = await link.send("GET");
+  let d = await link.send("GET");
   if (!d || !d.outs) throw new Error("Unexpected reply");
+  // give the ESP32 the phone's clock (for schedules)
+  try { const t = await link.send(`TIME ${Math.floor(Date.now() / 1000)} ${-new Date().getTimezoneOffset()}`); if (t && t.outs) d = t; } catch (e) {}
   if (d.wifi && d.wifi.mode === "sta" && d.wifi.ip) localStorage.setItem("esp_addr", d.wifi.ip);
-  $("connect").hidden = true; $("home").hidden = false;
-  $("editBtn").hidden = $("setBtn").hidden = false;
+  $("connect").hidden = true; $("tabs").hidden = false; $("setBtn").hidden = false;
   update(d);
+  showTab(tab);
 }
 
 function update(d) {
+  if (!d || !d.outs) return;
   data = d;
+  if (!data.sensors) data.sensors = [];
+  if (!data.sched) data.sched = [];
+  timerEnds = {};
+  data.outs.forEach((o, i) => { if (o.tl > 0) timerEnds[i] = Date.now() + o.tl * 1000; });
   $("pill").textContent = link ? link.label() : "Not connected";
   $("pill").className = "pill" + (link ? " ok" : "");
-  renderTiles();
+  renderTab();
   if (sheetOpen === "settings") renderSettingsInfo();
 }
 
+function showTab(t) {
+  tab = t;
+  if (editMode && t !== "home" && t !== "sensors") setEdit(false);
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("sel", b.dataset.t === t));
+  ["home","sensors","sched","pins"].forEach(x => $("tab-" + x).hidden = x !== t);
+  $("editBtn").hidden = !(t === "home" || t === "sensors");
+  $("ttl").textContent = {home: "Smart Home", sensors: "Sensors", sched: "Schedules", pins: "Pins"}[t];
+  renderTab();
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.t));
+
+function renderTab() {
+  if (!data) return;
+  if (tab === "home") renderTiles();
+  else if (tab === "sensors") renderSensors();
+  else if (tab === "sched") renderSchedules();
+  else if (tab === "pins") renderPins();
+}
+
+async function cmd(c, timeout) {
+  if (!link) return null;
+  try {
+    const d = await link.send(c, timeout);
+    if (d && !d.ok && d.msg) toast(d.msg, 3500);
+    if (d && d.outs) update(d);
+    return d;
+  } catch (e) { toast(e.message); return null; }
+}
+
+function setEdit(on) {
+  editMode = on;
+  $("editBtn").textContent = on ? "Done" : "Edit";
+  $("editBtn").classList.toggle("active", on);
+  renderTab();
+}
+$("editBtn").onclick = () => setEdit(!editMode);
+$("setBtn").onclick = openSettings;
+$("allOn").onclick = () => cmd("ALL ON");
+$("allOff").onclick = () => cmd("ALL OFF");
+
+/* ---------------- Home: outputs ---------------- */
 function renderTiles() {
   const g = $("grid");
   g.innerHTML = "";
   if (!data.outs.length && !editMode) g.innerHTML = `<div class="empty" style="grid-column:1/-1">No outputs yet.<br>Tap <b>Edit</b> to add one.</div>`;
   data.outs.forEach((o, i) => {
-    const b = document.createElement("button");
+    const b = document.createElement("div");
     b.className = "tile" + (o.on ? " on" : "") + (editMode ? " editing" : "");
+    const run = timerEnds[i];
     b.innerHTML = `<span class="dot"></span>${editMode ? '<span class="pen">✎</span>' : ""}
       <span class="ico">${ICONS[o.icon] || "🔌"}</span><span class="nm">${esc(o.name)}</span>
-      <span class="st">${editMode ? "GPIO " + o.pin + " · tap to edit" : (o.on ? "ON" : "OFF")}</span>`;
+      <span class="st">${editMode ? "GPIO " + o.pin + " · tap to edit" : (o.on ? "ON" : "OFF")}</span>
+      <button class="tmr ${run ? "run" : ""}" data-i="${i}">${run ? "⏱ " + fmtLeft((run - Date.now()) / 1000) : "⏱"}</button>`;
     b.onclick = () => editMode ? openEditor(i) : toggle(i);
+    b.querySelector(".tmr").onclick = e => { e.stopPropagation(); openTimer(i); };
     g.appendChild(b);
   });
   if (editMode && data.outs.length < (data.max || 8)) {
-    const a = document.createElement("button");
+    const a = document.createElement("div");
     a.className = "tile add"; a.innerHTML = `<span style="font-size:30px">＋</span><span>Add output</span>`;
     a.onclick = async () => { const d = await cmd("ADD"); if (d && d.ok) openEditor(data.outs.length - 1); };
     g.appendChild(a);
@@ -270,41 +432,44 @@ function renderTiles() {
   $("allRow").hidden = editMode || !data.outs.length;
 }
 
-async function cmd(c, timeout) {
-  if (!link) return null;
-  try {
-    const d = await link.send(c, timeout);
-    if (d && !d.ok && d.msg) toast(d.msg);
-    if (d && d.outs) update(d);
-    return d;
-  } catch (e) { toast(e.message); return null; }
-}
-
 function toggle(i) {
   const o = data.outs[i];
-  o.on = !o.on; renderTiles();                 // instant feedback
+  o.on = !o.on; delete timerEnds[i]; renderTiles();
   if (navigator.vibrate) navigator.vibrate(10);
   cmd(`SET ${i} ${o.on ? "ON" : "OFF"}`);
 }
 
+// live countdowns
+setInterval(() => {
+  document.querySelectorAll(".tmr.run").forEach(b => {
+    const end = timerEnds[b.dataset.i];
+    if (end) b.textContent = "⏱ " + fmtLeft((end - Date.now()) / 1000);
+  });
+  const tl = $("tmLeft");
+  if (tl && timerEnds[tl.dataset.i]) tl.textContent = fmtLeft((timerEnds[tl.dataset.i] - Date.now()) / 1000);
+}, 1000);
+
 /* ---------------- sheets ---------------- */
-function openSheet(kind, html) {
-  sheetOpen = kind; $("panel").innerHTML = html; $("sheet").hidden = false;
-}
+function openSheet(kind, html) { sheetOpen = kind; $("panel").innerHTML = html; $("sheet").hidden = false; $("panel").scrollTop = 0; }
 function closeSheet() { sheetOpen = null; $("sheet").hidden = true; $("panel").innerHTML = ""; }
 $("sheet").addEventListener("click", e => { if (e.target.id === "sheet") closeSheet(); });
+
+function pinOptions(list, current, extraUsedLabel) {
+  const u = pinUsage();
+  return list.map(p => {
+    const who = u[p] && !(extraUsedLabel && extraUsedLabel(p)) ? u[p].label : "";
+    return `<option value="${p}" ${p === current ? "selected" : ""} ${who && p !== current ? "disabled" : ""}>GPIO ${p}${who && p !== current ? " — " + esc(who) : ""}${p === 2 ? " (board LED)" : ""}</option>`;
+  }).join("");
+}
 
 function openEditor(i) {
   const o = data.outs[i];
   let icon = o.icon;
-  const usedBy = {};
-  data.outs.forEach((x, j) => { if (j !== i) usedBy[x.pin] = x.name; });
-  const pinOpts = data.pins.map(p => `<option value="${p}" ${p === o.pin ? "selected" : ""} ${usedBy[p] ? "disabled" : ""}>GPIO ${p}${usedBy[p] ? " — used by " + esc(usedBy[p]) : ""}${p === 2 ? " (board LED)" : ""}</option>`).join("");
   openSheet("editor", `
     <h3>Edit output ${i + 1}</h3>
     <label>Name</label><input id="eName" maxlength="32">
     <label>Icon</label><div class="icons" id="eIcons"></div>
-    <label>ESP32 pin</label><select id="ePin">${pinOpts}</select>
+    <label>ESP32 pin</label><select id="ePin">${pinOptions(data.pins, o.pin)}</select>
     <label class="sw"><input type="checkbox" id="eInv" ${o.inv ? "checked" : ""}>
       <span>Relay switches ON when the pin is LOW<small>Most relay boards work this way. Turn it off for LEDs or HIGH-trigger relays.</small></span></label>
     <div class="row"><button class="btn" id="eUp" ${i === 0 ? "disabled" : ""}>◀ Move</button><button class="btn" id="eDown" ${i === data.outs.length - 1 ? "disabled" : ""}>Move ▶</button></div>
@@ -322,7 +487,8 @@ function openEditor(i) {
   $("eUp").onclick = async () => { const d = await cmd(`MOVE ${i} -1`); if (d && d.ok) openEditor(i - 1); };
   $("eDown").onclick = async () => { const d = await cmd(`MOVE ${i} 1`); if (d && d.ok) openEditor(i + 1); };
   $("eDel").onclick = async () => {
-    if (!confirm(`Delete "${o.name}"?`)) return;
+    const uses = data.sensors.filter(s => s.rule.en && s.rule.out === i).length + data.sched.filter(s => s.out === i).length;
+    if (!confirm(`Delete "${o.name}"?` + (uses ? `\nIts ${uses} automation/schedule(s) will be removed too.` : ""))) return;
     const d = await cmd(`DEL ${i}`); if (d && d.ok) { closeSheet(); toast("Deleted"); }
   };
   $("eSave").onclick = async () => {
@@ -339,11 +505,337 @@ function openEditor(i) {
   };
 }
 
+function openTimer(i) {
+  const o = data.outs[i];
+  let mode = o.on ? "off" : "for", mins = 15;
+  const render = () => {
+    const run = timerEnds[i];
+    openSheet("timer", `
+      <h3>⏱ Timer · ${esc(o.name)}</h3>
+      ${run ? `<div class="info">Turns <b>${o.ta ? "ON" : "OFF"}</b> in <b id="tmLeft" data-i="${i}">${fmtLeft((run - Date.now()) / 1000)}</b>
+        <button class="btn small danger" id="tCancel" style="float:right;margin-top:-4px">Cancel timer</button></div>` : ""}
+      <div class="seg" id="tMode">
+        <button data-m="for">ON for…</button><button data-m="off">OFF in…</button><button data-m="on">ON in…</button>
+      </div>
+      <p id="tDesc"></p>
+      <div class="chips" id="tChips"></div>
+      <div class="row"><input id="tMin" type="number" min="1" max="10080" inputmode="numeric"><span style="color:var(--dim)">minutes</span></div>
+      <div class="row"><button class="btn" id="tClose">Close</button><button class="btn primary" id="tStart">Start timer</button></div>`);
+    const desc = {for: "Turns ON now and OFF automatically after:", off: "Stays as it is and turns OFF after:", on: "Turns ON after:"};
+    const paint = () => {
+      document.querySelectorAll("#tMode button").forEach(b => b.classList.toggle("sel", b.dataset.m === mode));
+      $("tDesc").textContent = desc[mode];
+      $("tChips").innerHTML = [1, 5, 10, 15, 30, 60, 120, 240].map(m => `<button class="chip ${m === mins ? "sel" : ""}" data-m="${m}">${m < 60 ? m + " min" : m / 60 + " h"}</button>`).join("");
+      $("tChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { mins = +c.dataset.m; $("tMin").value = mins; paint(); });
+      $("tMin").value = mins;
+    };
+    document.querySelectorAll("#tMode button").forEach(b => b.onclick = () => { mode = b.dataset.m; paint(); });
+    $("tMin").oninput = () => { mins = +$("tMin").value || 0; document.querySelectorAll("#tChips .chip").forEach(c => c.classList.toggle("sel", +c.dataset.m === mins)); };
+    paint();
+    $("tClose").onclick = closeSheet;
+    if ($("tCancel")) $("tCancel").onclick = async () => { const d = await cmd(`TIMER ${i} 0`); if (d && d.ok) { toast("Timer cancelled"); render(); } };
+    $("tStart").onclick = async () => {
+      if (!(mins > 0)) return toast("Enter minutes");
+      const secs = Math.round(mins * 60);
+      let d;
+      if (mode === "for") { d = await cmd(`SET ${i} ON`); if (!d || !d.ok) return; d = await cmd(`TIMER ${i} ${secs} OFF`); }
+      else d = await cmd(`TIMER ${i} ${secs} ${mode === "on" ? "ON" : "OFF"}`);
+      if (d && d.ok) { closeSheet(); toast(`Timer set: ${mode === "on" ? "ON" : "OFF"} in ${fmtLeft(secs)}`); }
+    };
+  };
+  render();
+}
+
+/* ---------------- Sensors ---------------- */
+function sensorView(s) {
+  const p = PRESET[s.kind] || {i: "📡", on: "Active", off: "Inactive"};
+  if (!s.ok) return {icon: p.i, main: "No reading", sub: "check wiring", act: false, err: true};
+  switch (s.type) {
+    case "digital": case "touch": return {icon: p.i, main: s.v > 0.5 ? (p.on || "Active") : (p.off || "Inactive"), sub: "", act: s.v > 0.5};
+    case "analog": return {icon: p.i, main: `${Math.round(s.v)}<small> %</small>`, sub: `raw ${s.v2}`};
+    case "dht11": case "dht22": return {icon: p.i, main: `${s.v.toFixed(1)}<small> °C</small>`, sub: `💧 ${Math.round(s.v2)} % humidity`};
+    case "ds18b20": return {icon: p.i, main: `${s.v.toFixed(1)}<small> °C</small>`, sub: ""};
+    case "ultrasonic": return {icon: p.i, main: `${s.v.toFixed(1)}<small> cm</small>`, sub: ""};
+  }
+  return {icon: p.i, main: s.v, sub: ""};
+}
+function metricInfo(s, m) {
+  if (s.type === "dht11" || s.type === "dht22") return m ? {name: "Humidity", unit: "%"} : {name: "Temperature", unit: "°C"};
+  return {analog: {name: "Value", unit: "%"}, ds18b20: {name: "Temperature", unit: "°C"}, ultrasonic: {name: "Distance", unit: "cm"}}[s.type] || {name: "Value", unit: ""};
+}
+function ruleText(s) {
+  const r = s.rule;
+  if (!r.en || r.out < 0 || !data.outs[r.out]) return "";
+  const p = PRESET[s.kind] || {};
+  let cond;
+  if (s.type === "digital" || s.type === "touch") cond = r.op === 0 ? (p.on || "active") : (p.off || "inactive");
+  else { const mi = metricInfo(s, r.m); cond = `${mi.name.toLowerCase()} ${r.op === 0 ? ">" : "<"} ${r.th}${mi.unit}`; }
+  return `⚙︎ ${cond} → ${data.outs[r.out].name} ${r.act ? "ON" : "OFF"}${r.rev ? (r.hold ? `, undo after ${r.hold}s` : ", undo") : ""}`;
+}
+
+function renderSensors() {
+  const g = $("sgrid");
+  g.innerHTML = "";
+  if (!data.sensors.length && !editMode)
+    g.innerHTML = `<div class="empty" style="grid-column:1/-1">No sensors yet.<br>Tap <b>Edit</b> → <b>＋ Add sensor</b>.<br><br>Supported: motion, door, button, IR, flame, rain, sound, vibration, touch, light, soil, gas, water, DHT11/22, DS18B20, ultrasonic…</div>`;
+  data.sensors.forEach((s, k) => {
+    const v = sensorView(s);
+    const b = document.createElement("div");
+    b.className = "tile sens" + (v.act ? " act" : "") + (v.err ? " err" : "") + (editMode ? " editing" : "");
+    b.innerHTML = `${editMode ? '<span class="pen">✎</span>' : ""}<span class="ico">${v.icon}</span>
+      <span class="nm" style="margin-top:6px">${esc(s.name)}</span>
+      <span class="val">${v.main}</span>
+      <span class="st">${editMode ? "GPIO " + s.pin + (s.pin2 >= 0 ? " / " + s.pin2 : "") + " · tap to edit" : (v.sub || "")}</span>
+      ${!editMode && ruleText(s) ? `<span class="rl">${esc(ruleText(s))}</span>` : ""}`;
+    b.onclick = () => { if (editMode) openSensorEditor(k); else openSensorEditor(k, true); };
+    g.appendChild(b);
+  });
+  if (editMode && data.sensors.length < (data.maxSen || 8)) {
+    const a = document.createElement("div");
+    a.className = "tile add sens"; a.innerHTML = `<span style="font-size:30px">＋</span><span>Add sensor</span>`;
+    a.onclick = () => openSensorEditor(-1);
+    g.appendChild(a);
+  }
+}
+
+function pinsForType(t, second) {
+  const out = data.pins, inp = [...data.pins, ...(data.inonly || [])].sort((a, b) => a - b);
+  switch (t) {
+    case "digital": return inp;
+    case "analog": return data.adc || [];
+    case "touch": return data.touch || [];
+    case "ultrasonic": return second ? inp : out;
+    default: return out;
+  }
+}
+
+function openSensorEditor(k, readOnlyStart) {
+  const isNew = k < 0;
+  const s = isNew ? {name: "", type: "digital", kind: "motion", pin: -1, pin2: -1, inv: false, pull: false,
+                     rule: {en: false, m: 0, op: 0, th: 0.5, out: -1, act: 1, rev: true, hold: 0}} : JSON.parse(JSON.stringify(data.sensors[k]));
+  const u0 = pinUsage();
+  const ownPins = isNew ? [] : [data.sensors[k].pin, data.sensors[k].pin2];
+  const firstFree = list => list.find(p => !u0[p] || ownPins.includes(p));
+  const presetOpts = SENSORS.map(g => `<optgroup label="${g.g}">` + g.items.map(p => `<option value="${p.k}">${p.i} ${p.n}</option>`).join("") + "</optgroup>").join("");
+  const outOpts = data.outs.map((o, i) => `<option value="${i}">${ICONS[o.icon] || "🔌"} ${esc(o.name)}</option>`).join("");
+
+  openSheet("sensor", `
+    <h3>${isNew ? "Add sensor" : "Sensor · " + esc(s.name)}</h3>
+    <label>Sensor type</label><select id="sKind">${presetOpts}</select>
+    <div class="hint" id="sHint"></div><br>
+    <label>Name</label><input id="sName" maxlength="32" placeholder="e.g. Hall motion">
+    <label id="sPinL">ESP32 pin</label><select id="sPin"></select>
+    <div id="sPin2Box"><label>Echo pin</label><select id="sPin2"></select></div>
+    <label class="sw" id="sInvBox"><input type="checkbox" id="sInv"><span id="sInvT"></span></label>
+    <label class="sw" id="sPullBox"><input type="checkbox" id="sPull"><span>Use the ESP32's internal pull-up<small>For switches/buttons wired to GND. Not available on GPIO 34–39.</small></span></label>
+    <h4>⚙︎ Automation</h4>
+    <label class="sw"><input type="checkbox" id="rEn"><span>Control an output from this sensor</span></label>
+    <div id="rBox">
+      <div id="rCondDigital"><label>When the sensor shows</label><select id="rState"></select></div>
+      <div id="rCondNum">
+        <div class="row"><select id="rM"></select><select id="rOp"><option value="0">is above</option><option value="1">is below</option></select></div>
+        <div class="row"><input id="rTh" type="number" step="0.1" inputmode="decimal"><span id="rUnit" style="color:var(--dim);min-width:30px"></span></div>
+      </div>
+      <label>then turn</label>
+      <div class="row"><select id="rOut">${outOpts || '<option value="-1">(add an output first)</option>'}</select><select id="rAct" style="max-width:110px"><option value="1">ON</option><option value="0">OFF</option></select></div>
+      <label class="sw"><input type="checkbox" id="rRev"><span>Switch it back when the condition ends</span></label>
+      <div class="row" id="rHoldBox"><span style="color:var(--dim);font-size:14px">after</span><input id="rHold" type="number" min="0" max="65535" inputmode="numeric"><span style="color:var(--dim);font-size:14px">seconds</span></div>
+    </div>
+    <div class="row"><button class="btn" id="sCancel">Cancel</button><button class="btn primary" id="sSave">${isNew ? "Add sensor" : "Save"}</button></div>
+    ${isNew ? "" : '<button class="btn danger" id="sDel">Delete sensor</button>'}`);
+
+  const kindSel = $("sKind");
+  kindSel.value = PRESET[s.kind] ? s.kind : "digital";
+  $("sName").value = s.name;
+  $("sInv").checked = !!s.inv; $("sPull").checked = !!s.pull;
+  $("rEn").checked = s.rule.en; $("rRev").checked = s.rule.rev; $("rHold").value = s.rule.hold;
+  $("rAct").value = s.rule.act; if (s.rule.out >= 0) $("rOut").value = s.rule.out;
+  $("rOp").value = s.rule.op; $("rTh").value = s.rule.th;
+
+  const refresh = (kindChanged) => {
+    const p = PRESET[kindSel.value];
+    const t = p.t;
+    if (kindChanged) {
+      s.type = t;
+      if (p.inv !== undefined) $("sInv").checked = !!p.inv;
+      if (p.pull !== undefined) $("sPull").checked = !!p.pull;
+      if (!$("sName").value || Object.values(PRESET).some(x => x.n.split(" (")[0] === $("sName").value)) $("sName").value = p.n.split(" (")[0];
+      // sensible default limits
+      const defTh = {digital: 0.5, touch: 0.5, analog: 50, dht11: 30, dht22: 30, ds18b20: 30, ultrasonic: 20}[t];
+      $("rTh").value = defTh; $("rOp").value = t === "ultrasonic" ? 1 : 0;
+    }
+    $("sHint").textContent = p.hint || "";
+    const list = pinsForType(t, false);
+    let cur = +$("sPin").value || s.pin;
+    if (!list.includes(cur) || (u0[cur] && !ownPins.includes(cur))) cur = firstFree(list) ?? list[0];
+    $("sPin").innerHTML = pinOptions(list, cur, p2 => ownPins.includes(p2));
+    $("sPinL").textContent = t === "ultrasonic" ? "Trigger pin (TRIG)" : "ESP32 pin";
+    $("sPin2Box").hidden = t !== "ultrasonic";
+    if (t === "ultrasonic") {
+      const l2 = pinsForType(t, true).filter(x => x !== cur);
+      let c2 = +$("sPin2").value || s.pin2;
+      if (!l2.includes(c2) || (u0[c2] && !ownPins.includes(c2))) c2 = l2.find(x => (!u0[x] || ownPins.includes(x)) && (data.inonly || []).includes(x)) ?? firstFree(l2);
+      $("sPin2").innerHTML = pinOptions(l2, c2, p2 => ownPins.includes(p2));
+    }
+    $("sInvBox").hidden = !(t === "digital" || t === "analog");
+    $("sInvT").innerHTML = t === "digital" ? 'Active when the pin is LOW<small>Tick this if the state looks reversed.</small>' : 'Invert (100 % = low voltage)<small>For light and soil sensors so that 100 % means bright / wet.</small>';
+    $("sPullBox").hidden = t !== "digital";
+    $("rBox").hidden = !$("rEn").checked;
+    $("rHoldBox").hidden = !$("rRev").checked;
+    const digital = t === "digital" || t === "touch";
+    $("rCondDigital").hidden = !digital; $("rCondNum").hidden = digital;
+    if (digital) {
+      const curState = (+$("rOp").value === 1) ? "0" : "1";
+      $("rState").innerHTML = `<option value="1">${esc(p.on || "Active")}</option><option value="0">${esc(p.off || "Inactive")}</option>`;
+      $("rState").value = curState;
+    } else {
+      const ms = (t === "dht11" || t === "dht22") ? [0, 1] : [0];
+      const m = +($("rM").value || s.rule.m || 0);
+      $("rM").innerHTML = ms.map(x => `<option value="${x}">${metricInfo({type: t}, x).name}</option>`).join("");
+      $("rM").value = ms.includes(m) ? m : 0;
+      $("rUnit").textContent = metricInfo({type: t}, +$("rM").value).unit;
+    }
+  };
+  kindSel.onchange = () => refresh(true);
+  $("sPin").onchange = () => refresh(false);
+  $("rEn").onchange = () => refresh(false);
+  $("rRev").onchange = () => refresh(false);
+  $("rM").onchange = () => refresh(false);
+  refresh(isNew);
+  if (isNew) $("sName").value = PRESET[kindSel.value].n.split(" (")[0];
+
+  $("sCancel").onclick = closeSheet;
+  if ($("sDel")) $("sDel").onclick = async () => {
+    if (!confirm(`Delete sensor "${s.name}"?`)) return;
+    const d = await cmd(`SENDEL ${k}`); if (d && d.ok) { closeSheet(); toast("Sensor deleted"); }
+  };
+  $("sSave").onclick = async () => {
+    const p = PRESET[kindSel.value], t = p.t;
+    const name = $("sName").value.trim() || p.n.split(" (")[0];
+    const pin = +$("sPin").value, pin2 = t === "ultrasonic" ? +$("sPin2").value : -1;
+    const inv = ($("sInvBox").hidden ? (p.inv || 0) : ($("sInv").checked ? 1 : 0));
+    const pull = t === "digital" && $("sPull").checked ? 1 : 0;
+    $("sSave").disabled = true;
+    let d = await cmd(`SENSET ${isNew ? "new" : k} ${t} ${p.k} ${pin} ${pin2} ${inv} ${pull} ${name}`);
+    if (!d || !d.ok) { $("sSave").disabled = false; return; }
+    const idx = isNew ? data.sensors.length - 1 : k;
+    const en = $("rEn").checked && +$("rOut").value >= 0;
+    let m = 0, op, th;
+    if (t === "digital" || t === "touch") { op = $("rState").value === "1" ? 0 : 1; th = 0.5; }
+    else { m = +$("rM").value || 0; op = +$("rOp").value; th = parseFloat($("rTh").value); if (isNaN(th)) th = 0; }
+    const r = s.rule;
+    const ruleCmd = `SENRULE ${idx} ${en ? 1 : 0} ${m} ${op} ${th} ${+$("rOut").value} ${$("rAct").value} ${$("rRev").checked ? 1 : 0} ${Math.max(0, parseInt($("rHold").value) || 0)}`;
+    if (isNew || en || r.en) { d = await cmd(ruleCmd); if (!d || !d.ok) { $("sSave").disabled = false; return; } }
+    closeSheet(); toast(isNew ? "Sensor added" : "Saved");
+  };
+}
+
+/* ---------------- Schedules ---------------- */
+function daysText(d) {
+  if (d === 127) return "Every day";
+  if (d === 62) return "Weekdays";
+  if (d === 65) return "Weekends";
+  return DAYS.filter((_, i) => d >> i & 1).join(" ");
+}
+function renderSchedules() {
+  const t = data.time || {};
+  $("clock").innerHTML = t.set ? `🕒 ESP32 clock: <b>${esc(t.local)}</b> (${DAYS[t.wday]})`
+    : `⚠️ The ESP32 clock is not set. It is set automatically when you open this app, or from the internet when the ESP32 is on Wi-Fi.`;
+  const l = $("slist");
+  l.innerHTML = data.sched.length ? "" : `<div class="empty">No schedules yet.<br>Example: Light ON at 18:30 every day.</div>`;
+  data.sched.forEach((s, k) => {
+    const o = data.outs[s.out];
+    const it = document.createElement("div");
+    it.className = "item" + (s.en ? "" : " off");
+    it.innerHTML = `<div class="big">${pad2(s.h)}:${pad2(s.m)}</div>
+      <div class="mid"><div>${o ? (ICONS[o.icon] || "🔌") + " " + esc(o.name) : "?"} → ${s.act ? "ON" : "OFF"}</div><div>${daysText(s.days)}</div></div>
+      <label class="tog"><input type="checkbox" ${s.en ? "checked" : ""}><span></span></label>`;
+    it.onclick = e => { if (!e.target.closest(".tog")) openSchedEditor(k); };
+    it.querySelector("input").onchange = e => cmd(`SCHSET ${k} ${e.target.checked ? 1 : 0} ${s.out} ${s.h} ${s.m} ${s.days} ${s.act}`);
+    l.appendChild(it);
+  });
+  $("schAdd").hidden = data.sched.length >= (data.maxSch || 16);
+}
+$("schAdd").onclick = () => openSchedEditor(-1);
+
+function openSchedEditor(k) {
+  if (!data.outs.length) return toast("Add an output first");
+  const isNew = k < 0;
+  const s = isNew ? {en: true, out: 0, h: 18, m: 0, days: 127, act: 1} : {...data.sched[k]};
+  openSheet("sched", `
+    <h3>${isNew ? "New schedule" : "Edit schedule"}</h3>
+    <label>Output</label><select id="cOut">${data.outs.map((o, i) => `<option value="${i}">${ICONS[o.icon] || "🔌"} ${esc(o.name)}</option>`).join("")}</select>
+    <label>Action</label><div class="seg" id="cAct"><button data-a="1">Turn ON</button><button data-a="0">Turn OFF</button></div>
+    <label>Time</label><input id="cTime" type="time">
+    <label>Days</label><div class="chips" id="cDays"></div>
+    <div class="chips"><button class="chip" data-p="127">Every day</button><button class="chip" data-p="62">Weekdays</button><button class="chip" data-p="65">Weekends</button></div>
+    <label class="sw"><input type="checkbox" id="cEn"><span>Enabled</span></label>
+    <div class="row"><button class="btn" id="cCancel">Cancel</button><button class="btn primary" id="cSave">Save</button></div>
+    ${isNew ? "" : '<button class="btn danger" id="cDel">Delete schedule</button>'}`);
+  $("cOut").value = s.out; $("cTime").value = `${pad2(s.h)}:${pad2(s.m)}`; $("cEn").checked = s.en;
+  const paint = () => {
+    document.querySelectorAll("#cAct button").forEach(b => b.classList.toggle("sel", +b.dataset.a === s.act));
+    $("cDays").innerHTML = DAYS.map((d, i) => `<button class="chip ${s.days >> i & 1 ? "sel" : ""}" data-d="${i}">${d}</button>`).join("");
+    $("cDays").querySelectorAll(".chip").forEach(c => c.onclick = () => { s.days ^= 1 << +c.dataset.d; paint(); });
+  };
+  document.querySelectorAll("#cAct button").forEach(b => b.onclick = () => { s.act = +b.dataset.a; paint(); });
+  document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { s.days = +b.dataset.p; paint(); });
+  paint();
+  $("cCancel").onclick = closeSheet;
+  if ($("cDel")) $("cDel").onclick = async () => { const d = await cmd(`SCHDEL ${k}`); if (d && d.ok) { closeSheet(); toast("Schedule deleted"); } };
+  $("cSave").onclick = async () => {
+    const tm = ($("cTime").value || "").split(":");
+    if (tm.length < 2) return toast("Pick a time");
+    if (!s.days) return toast("Pick at least one day");
+    const d = await cmd(`SCHSET ${isNew ? "new" : k} ${$("cEn").checked ? 1 : 0} ${+$("cOut").value} ${+tm[0]} ${+tm[1]} ${s.days} ${s.act}`);
+    if (d && d.ok) { closeSheet(); toast(d.msg || "Saved"); }
+  };
+}
+
+/* ---------------- Pins ---------------- */
+const PIN_NOTES = {2: "Blue LED on the board", 4: "", 5: "Boot pin: fine for most uses", 15: "Boot pin: fine for most uses",
+  34: "No internal pull-up", 35: "No internal pull-up", 36: "VP · no internal pull-up", 39: "VN · no internal pull-up"};
+function pinUsage() {
+  const u = {};
+  if (!data) return u;
+  data.outs.forEach((o, i) => u[o.pin] = {label: "Output · " + o.name, go: () => { showTab("home"); openEditor(i); }});
+  data.sensors.forEach((s, k) => {
+    u[s.pin] = {label: "Sensor · " + s.name + (s.type === "ultrasonic" ? " (trig)" : ""), go: () => { showTab("sensors"); openSensorEditor(k); }};
+    if (s.type === "ultrasonic" && s.pin2 >= 0) u[s.pin2] = {label: "Sensor · " + s.name + " (echo)", go: () => { showTab("sensors"); openSensorEditor(k); }};
+  });
+  return u;
+}
+function renderPins() {
+  const u = pinUsage();
+  const all = [...new Set([...data.pins, ...(data.inonly || [])])].sort((a, b) => a - b);
+  const used = all.filter(p => u[p]).length;
+  $("pinSum").innerHTML = `<b>${all.length - used}</b> free · <b>${used}</b> used · ${all.length} usable pins<br><span style="font-size:12px">Tap a used pin to open what is using it.</span>`;
+  document.querySelectorAll("#pinFilter button").forEach(b => b.classList.toggle("sel", b.dataset.f === pinFilter));
+  const t = $("pinTable");
+  t.innerHTML = "";
+  all.forEach(p => {
+    const isUsed = !!u[p];
+    if (pinFilter === "free" && isUsed) return;
+    if (pinFilter === "used" && !isUsed) return;
+    const out = data.pins.includes(p);
+    const tags = (out ? `<span class="tag">Output</span><span class="tag">Input</span>` : `<span class="tag i">Input only</span>`) +
+      ((data.adc || []).includes(p) ? `<span class="tag a">Analog</span>` : "") + ((data.touch || []).includes(p) ? `<span class="tag t">Touch</span>` : "");
+    const tr = document.createElement("tr");
+    tr.className = isUsed ? "used" : "free";
+    tr.innerHTML = `<td>GPIO ${p}</td><td>${isUsed ? esc(u[p].label) : "Free"}<div>${tags}</div>${PIN_NOTES[p] ? `<div class="note">${PIN_NOTES[p]}</div>` : ""}</td>`;
+    if (isUsed) tr.onclick = u[p].go;
+    t.appendChild(tr);
+  });
+}
+document.querySelectorAll("#pinFilter button").forEach(b => b.onclick = () => { pinFilter = b.dataset.f; renderPins(); });
+
+/* ---------------- Settings ---------------- */
 function openSettings() {
   openSheet("settings", `
     <h3>Settings</h3>
     <div class="info" id="sInfo"></div>
     <div id="sOpenWifiBox"></div>
+    <button class="btn" id="sTime">Sync clock from this phone</button>
     <hr>
     <h3>ESP32 home Wi-Fi</h3>
     <p>Choose the Wi-Fi the ESP32 should join (2.4 GHz only).</p>
@@ -355,10 +847,11 @@ function openSettings() {
     <button class="btn danger" id="sForget">Forget Wi-Fi (back to setup hotspot)</button>
     <hr>
     ${link.kind === "ble" ? '<button class="btn" id="sDisc">Disconnect Bluetooth</button>' : ""}
-    ${onDevicePage ? `<p class="hint">For Bluetooth, open the online app: ${APP_URL}</p>` : ""}
+    ${onDevicePage ? `<p style="font-size:13px">For Bluetooth, open the online app: ${APP_URL}</p>` : ""}
     <button class="btn" id="sClose">Close</button>`);
   renderSettingsInfo();
   $("sClose").onclick = closeSheet;
+  $("sTime").onclick = async () => { const d = await cmd(`TIME ${Math.floor(Date.now() / 1000)} ${-new Date().getTimezoneOffset()}`); if (d && d.ok) toast("Clock synced"); };
   if ($("sDisc")) $("sDisc").onclick = () => { const l = link; closeSheet(); showConnect(); l.close(); };
   $("sScan").onclick = async () => {
     $("sScan").disabled = true; $("sScan").textContent = "Scanning…";
@@ -368,7 +861,8 @@ function openSettings() {
     $("sNets").innerHTML = d.nets.length ? "" : "<p>No networks found.</p>";
     d.nets.forEach(n => {
       const b = document.createElement("button");
-      b.innerHTML = `<span>${n.lock ? "🔒 " : ""}${esc(n.ssid)}</span><small>${n.rssi} dBm</small>`;
+      b.className = "chip"; b.style.margin = "0 6px 6px 0";
+      b.textContent = (n.lock ? "🔒 " : "") + n.ssid + "  " + n.rssi + " dBm";
       b.onclick = () => { $("sSsid").value = n.ssid; $("sPass").focus(); };
       $("sNets").appendChild(b);
     });
@@ -392,11 +886,12 @@ function openSettings() {
 
 function renderSettingsInfo() {
   if (!data || !$("sInfo")) return;
-  const w = data.wifi || {};
+  const w = data.wifi || {}, t = data.time || {};
   $("sInfo").innerHTML = `Connected by: <b>${link.kind === "ble" ? "Bluetooth" : "Wi-Fi"}</b><br>
     Device: <b>${esc(data.dev)}</b> · firmware ${esc(data.fw)}<br>
     ESP32 Wi-Fi: <b>${w.mode === "ap" ? "Setup hotspot " + esc(w.ssid) : (w.connected ? esc(w.ssid) + " (" + w.rssi + " dBm)" : "not connected")}</b><br>
-    Address: <b>${esc(w.ip || "-")}</b>${w.mode === "sta" ? " · " + esc(w.host) : ""}`;
+    Address: <b>${esc(w.ip || "-")}</b>${w.mode === "sta" ? " · " + esc(w.host) : ""}<br>
+    Clock: <b>${t.set ? esc(t.local) : "not set"}</b>`;
   const box = $("sOpenWifiBox");
   if (link.kind === "ble" && w.mode === "sta" && w.connected) {
     box.innerHTML = `<button class="btn" id="sOpenWifi">Open the app over Wi-Fi (${esc(w.ip)})</button>`;
@@ -404,21 +899,12 @@ function renderSettingsInfo() {
   } else box.innerHTML = "";
 }
 
-$("editBtn").onclick = () => {
-  editMode = !editMode;
-  $("editBtn").textContent = editMode ? "Done" : "Edit";
-  $("editBtn").classList.toggle("active", editMode);
-  renderTiles();
-};
-$("setBtn").onclick = openSettings;
-$("allOn").onclick = () => cmd("ALL ON");
-$("allOff").onclick = () => cmd("ALL OFF");
-
-/* keep in sync with changes made from other phones */
+/* keep in sync with the ESP32 (sensor values, other phones, timers) */
 setInterval(async () => {
-  if (!link || !data || pollBusy || document.hidden || sheetOpen === "editor") return;
+  if (!link || !data || pollBusy || document.hidden) return;
+  if (sheetOpen && sheetOpen !== "settings" && sheetOpen !== "timer") return;
   pollBusy = true;
-  try { const d = await link.send("GET", 5000); if (d && d.outs) update(d); }
+  try { const d = await link.send("GET", 6000); if (d && d.outs) update(d); }
   catch (e) { if (link && link.kind === "wifi") { $("pill").textContent = "Offline"; $("pill").className = "pill"; } }
   finally { pollBusy = false; }
 }, 2500);

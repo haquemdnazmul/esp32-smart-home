@@ -6,6 +6,26 @@ The setup is stored on the ESP32, so every phone sees the same buttons.
 
 **App:** https://haquemdnazmul.github.io/esp32-smart-home/
 
+## Features
+
+- **🏠 Home** – tap to switch outputs, ⏱ timers (*ON for 15 min*, *OFF in 1 h*, *ON in 30 min*), All on / All off
+- **📡 Sensors** – up to 8 input sensors with live values and automations
+  (e.g. *motion → Light ON, back OFF 60 s after the motion stops*, *temperature above 30 °C → Fan ON*)
+- **⏰ Schedules** – up to 16 entries: output ON/OFF at a time on chosen days
+- **📌 Pins** – every usable GPIO, what uses it, and what each free pin can do (output / input / analog)
+
+### Supported sensors
+
+| Group | Sensors |
+|---|---|
+| Digital | PIR motion, door/window reed, button, IR obstacle, flame, rain, sound, vibration, tilt, float switch, water leak, Hall/magnet, TTP223 touch, any 3.3 V digital signal |
+| Analog (ADC1: GPIO 32–36, 39) | light (LDR), soil moisture, gas/smoke (MQ-x), water level, potentiometer, any 0–3.3 V signal |
+| Temperature / humidity | DHT11, DHT22/AM2302, DS18B20 |
+| Distance | HC-SR04 ultrasonic (ECHO needs a 5 V → 3.3 V divider) |
+
+The ESP32's built-in capacitive touch is not available with esp32 core 4.0 — use a TTP223 module instead.
+The clock for schedules is set from the phone whenever the app connects, and from the internet when the ESP32 is on Wi-Fi.
+
 ## How to connect
 
 | | Android | iPhone |
@@ -58,8 +78,14 @@ Each app command returns the full state as one JSON line.
 
 ```
 GET                          SET <i> ON|OFF|TOGGLE       ALL ON|OFF
+TIMER <i> <seconds> ON|OFF   (0 seconds = cancel)
 NAME <i> <text>              ICON <i> <key>              PIN <i> <gpio>
 INV <i> 0|1                  ADD    DEL <i>    MOVE <i> -1|1
+SENSET <k|new> <type> <kind> <pin> <pin2> <inv> <pull> [name]
+SENRULE <k> <en> <metric> <op 0:above 1:below> <limit> <output> <action> <undo> <hold s>
+SENDEL <k>
+SCHSET <k|new> <en> <output> <hour> <min> <days bitmask, bit0 = Sun> <action>
+SCHDEL <k>                   TIME <unix seconds> <utc offset minutes>
 SCAN   WIFISSID <ssid>   WIFIPASS <pass>   WIFISAVE   WIFIRESET   REBOOT
 ```
 Terminal-friendly extras: `LIGHT ON`, `2 OFF`, `STATUS`, `HELP`.
