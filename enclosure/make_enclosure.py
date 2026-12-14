@@ -1,0 +1,263 @@
+"""
+Parametric 3D-printable enclosure for an ESP32 30-pin DevKit (USB-C, CH340C)
+plugged into a "TERMINAL ADAPTER FOR ESP32 30PIN" screw-terminal board.
+
+  - Base: the adapter sits on 4 standoffs (M3 self-tapping screws).
+  - Long walls have a slot in line with the terminal wire openings, so wires go in from the side.
+  - The lid has a screwdriver slot above each terminal row: loosen and tighten every
+    terminal screw with the lid closed. There is also a window over the ESP32 (LEDs and BOOT/EN buttons).
+  - USB-C opening in the end wall, vents in the other end, 4 M3 lid screws, 2 wall-mounting tabs.
+
+Every size is a parameter below. Measure your board with a caliper, change the numbers,
+and run:   python make_enclosure.py
+It writes base.stl, lid.stl (already turned over for printing) and preview.png next to this file.
+Needs only Python 3 + numpy + Pillow.
+"""
+import struct
+from pathlib import Path
+import numpy as np
+
+# ------------------------------------------------------------------ parameters (mm)
+P = dict(
+    # screw-terminal adapter board
+    pcb_l=63.5,          # length (USB end to the other end)
+    pcb_w=57.0,          # width (terminal row to terminal row)
+    pcb_t=1.6,           # thickness
+    hole_inset=3.5,      # mounting-hole centre distance from each board edge
+    standoff_h=5.0,      # gap under the board
+    standoff_d=6.0,
+    screw_pilot=2.6,     # M3 self-tapping pilot hole (use 2.2 for M2.5)
+
+    # screw terminals (along both long edges)
+    term_row_len=56.0,   # length of a terminal row
+    term_screw_in=3.5,   # screw centre distance from the board's long edge
+    term_h=10.0,         # top of the terminal block above the board
+    wire_z0=1.5,         # wire opening: from this height above the board ...
+    wire_z1=7.5,         # ... up to this height
+
+    # ESP32 DevKit plugged into the adapter's female headers
+    esp_top=19.0,        # highest part above the adapter board (header + DevKit + module)
+    usb_z=12.0,          # USB-C connector centre height above the adapter board
+    usb_y=0.0,           # USB-C centre offset across the width (0 = middle)
+    usb_w=13.0, usb_h=7.5,
+    win_l=46.0, win_w=20.0, win_x=2.0,   # lid window over the ESP32 (set win_l=0 for no window)
+
+    # enclosure
+    clear=0.8,           # gap between the board and the walls
+    wall=2.2, floor=2.0, lid_t=2.4,
+    lip_h=2.5, lip_t=1.6, lip_clear=0.3,
+    slot_w=4.6,          # screwdriver slot width (fits a 3 mm driver)
+    post_d=8.0, lid_hole=3.4, cbore_d=6.4, cbore_h=1.6, post_depth=12.0,
+    tab_len=11.0, tab_w=16.0, tab_t=3.0, tab_hole=4.5,
+    res=0.1,             # model resolution (0.1 mm)
+)
+
+# ------------------------------------------------------------------ 2D mask helpers
+class Grid:
+    def __init__(self, xmin, xmax, ymin, ymax, res):
+        self.res = res
+        self.nx = int(round((xmax - xmin) / res)); self.ny = int(round((ymax - ymin) / res))
+        self.x0, self.y0 = xmin, ymin
+        xs = xmin + (np.arange(self.nx) + 0.5) * res
+        ys = ymin + (np.arange(self.ny) + 0.5) * res
+        self.X, self.Y = np.meshgrid(xs, ys)          # [row=y, col=x]
+
+    def rect(self, x0, x1, y0, y1):
+        return (self.X >= min(x0, x1)) & (self.X <= max(x0, x1)) & (self.Y >= min(y0, y1)) & (self.Y <= max(y0, y1))
+
+    def rrect(self, cx, cy, l, w, r):
+        dx = np.maximum(np.abs(self.X - cx) - (l / 2 - r), 0); dy = np.maximum(np.abs(self.Y - cy) - (w / 2 - r), 0)
+        return dx * dx + dy * dy <= r * r
+
+    def circle(self, cx, cy, d):
+        return (self.X - cx) ** 2 + (self.Y - cy) ** 2 <= (d / 2) ** 2
+
+
+class Part:
+    """A solid described as 2D masks that are active between two heights."""
+    def __init__(self, grid): self.g = grid; self.ops = []
+    def add(self, z0, z1, m): self.ops.append((z0, z1, True, m))
+    def sub(self, z0, z1, m): self.ops.append((z0, z1, False, m))
+
+    def slabs(self):
+        zs = sorted({round(z, 4) for o in self.ops for z in o[:2]})
+        out = []
+        for a, b in zip(zs, zs[1:]):
+            zm = (a + b) / 2
+            m = np.zeros((self.g.ny, self.g.nx), bool)
+            for z0, z1, add, mk in self.ops:          # order matters: later ops win
+                if z0 <= zm <= z1:
+                    m = (m | mk) if add else (m & ~mk)
+            if out and np.array_equal(out[-1][2], m): out[-1] = (out[-1][0], b, m)
+            else: out.append((a, b, m))
+        return [s for s in out if s[2].any()] if all(s[2].any() for s in out) else out
+
+# ------------------------------------------------------------------ mesh from slabs
+def runs(v):
+    """start/end indexes of True runs in a 1-D bool array"""
+    d = np.diff(np.concatenate(([0], v.astype(np.int8), [0])))
+    return np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+
+def mesh(part):
+    g, r, tris = part.g, part.g.res, []
+    X = lambda i: g.x0 + i * r
+    Y = lambda j: g.y0 + j * r
+    def quad(a, b, c, d):                              # counter-clockwise seen from outside
+        tris.append((a, b, c)); tris.append((a, c, d))
+    sl = part.slabs()
+    empty = np.zeros((g.ny, g.nx), bool)
+    # horizontal faces at every height change
+    levels = [(sl[0][0], empty, sl[0][2])]
+    for k in range(1, len(sl)):
+        below = sl[k - 1][2] if abs(sl[k - 1][1] - sl[k][0]) < 1e-6 else empty
+        levels.append((sl[k][0], below, sl[k][2]))
+        if abs(sl[k - 1][1] - sl[k][0]) > 1e-6: levels.append((sl[k - 1][1], sl[k - 1][2], empty))
+    levels.append((sl[-1][1], sl[-1][2], empty))
+    for z, A, B in levels:
+        up, dn = A & ~B, B & ~A
+        for j in range(g.ny):
+            for i0, i1 in zip(*runs(up[j])):
+                quad((X(i0), Y(j), z), (X(i1), Y(j), z), (X(i1), Y(j + 1), z), (X(i0), Y(j + 1), z))
+            for i0, i1 in zip(*runs(dn[j])):
+                quad((X(i0), Y(j), z), (X(i0), Y(j + 1), z), (X(i1), Y(j + 1), z), (X(i1), Y(j), z))
+    # vertical side faces
+    for z0, z1, M in sl:
+        P_ = np.pad(M, 1)
+        ex = P_[1:-1, 1:] != P_[1:-1, :-1]             # boundary between column i-1 and i  (nx+1 columns)
+        left_filled = P_[1:-1, :-1]
+        for i in range(g.nx + 1):
+            col_pos = ex[:, i] & left_filled[:, i]     # solid on the left -> face looks +x
+            col_neg = ex[:, i] & ~left_filled[:, i]
+            for j0, j1 in zip(*runs(col_pos)):
+                quad((X(i), Y(j0), z0), (X(i), Y(j1), z0), (X(i), Y(j1), z1), (X(i), Y(j0), z1))
+            for j0, j1 in zip(*runs(col_neg)):
+                quad((X(i), Y(j0), z0), (X(i), Y(j0), z1), (X(i), Y(j1), z1), (X(i), Y(j1), z0))
+        ey = P_[1:, 1:-1] != P_[:-1, 1:-1]
+        low_filled = P_[:-1, 1:-1]
+        for j in range(g.ny + 1):
+            row_pos = ey[j] & low_filled[j]            # solid below (smaller y) -> face looks +y
+            row_neg = ey[j] & ~low_filled[j]
+            for i0, i1 in zip(*runs(row_pos)):
+                quad((X(i0), Y(j), z0), (X(i0), Y(j), z1), (X(i1), Y(j), z1), (X(i1), Y(j), z0))
+            for i0, i1 in zip(*runs(row_neg)):
+                quad((X(i0), Y(j), z0), (X(i1), Y(j), z0), (X(i1), Y(j), z1), (X(i0), Y(j), z1))
+    return np.array(tris, dtype=np.float64)
+
+def volume_of(part):
+    return sum((b - a) * m.sum() * part.g.res ** 2 for a, b, m in part.slabs())
+
+def write_stl(path, T, name):
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    with open(path, "wb") as f:
+        f.write(name.encode().ljust(80, b" ")[:80]); f.write(struct.pack("<I", len(T)))
+        rec = np.zeros(len(T), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])
+        rec["n"] = n; rec["v"] = T; f.write(rec.tobytes())
+
+def mesh_volume(T):
+    return np.einsum("ij,ij->i", T[:, 0], np.cross(T[:, 1], T[:, 2])).sum() / 6
+
+# ------------------------------------------------------------------ the enclosure
+def build(p):
+    L, W = p["pcb_l"] + 2 * p["clear"], p["pcb_w"] + 2 * p["clear"]       # inside
+    OL, OW = L + 2 * p["wall"], W + 2 * p["wall"]                         # outside
+    z_pb = p["floor"] + p["standoff_h"]; z_pt = z_pb + p["pcb_t"]
+    H = z_pt + p["esp_top"] + 1.0                                         # top of the base walls
+    posts = [(sx * (L / 2 + p["wall"] * 0.55), sy * (W / 2 + p["wall"] * 0.55)) for sx in (-1, 1) for sy in (-1, 1)]
+    ext = p["tab_len"] + 1
+    g = Grid(-OL / 2 - ext, OL / 2 + ext, -OW / 2 - 4, OW / 2 + 4, p["res"])
+
+    outline = g.rrect(0, 0, OL, OW, 3.0)
+    for x, y in posts: outline |= g.circle(x, y, p["post_d"])
+    inner = g.rrect(0, 0, L, W, 1.0)
+
+    # ---------- base
+    b = Part(g)
+    b.add(0, H, outline)
+    b.sub(p["floor"], H + 1, inner)
+    tabs = np.zeros_like(outline); tab_holes = np.zeros_like(outline)
+    for s in (-1, 1):
+        tx = s * (OL / 2 + p["tab_len"] / 2 - 0.5)
+        tabs |= g.rrect(tx, 0, p["tab_len"] + 1, p["tab_w"], 2.0)
+        tab_holes |= g.circle(s * (OL / 2 + p["tab_len"] / 2), 0, p["tab_hole"])
+    b.add(0, p["tab_t"], tabs); b.sub(0, p["tab_t"], tab_holes)
+    hx, hy = p["pcb_l"] / 2 - p["hole_inset"], p["pcb_w"] / 2 - p["hole_inset"]
+    holes = [(sx * hx, sy * hy) for sx in (-1, 1) for sy in (-1, 1)]
+    for x, y in holes:
+        b.add(p["floor"] - 0.01, z_pb, g.circle(x, y, p["standoff_d"]))
+        b.sub(0, z_pb + 0.01, g.circle(x, y, p["screw_pilot"]))
+    for x, y in posts: b.sub(H - p["post_depth"], H + 1, g.circle(x, y, p["screw_pilot"]))
+    # wire slots in both long walls, in line with the terminal openings
+    wall_y = g.rect(-p["term_row_len"] / 2, p["term_row_len"] / 2, -OW, OW) & ~g.rrect(0, 0, L - 0.01, W - 0.01, 1.0) & outline
+    wall_y &= (np.abs(g.Y) > W / 2 - 0.5)
+    b.sub(z_pt + p["wire_z0"], z_pt + p["wire_z1"], wall_y)
+    # USB-C opening in the -x end wall
+    usb = g.rect(-OL / 2 - 1, -L / 2 + 0.5, p["usb_y"] - p["usb_w"] / 2, p["usb_y"] + p["usb_w"] / 2)
+    b.sub(z_pt + p["usb_z"] - p["usb_h"] / 2, z_pt + p["usb_z"] + p["usb_h"] / 2, usb)
+    # vents in the +x end wall
+    vents = np.zeros_like(outline)
+    for k in range(-4, 5): vents |= g.rect(L / 2 - 0.5, OL / 2 + 1, k * 5 - 1.0, k * 5 + 1.0)
+    b.sub(z_pt + 2, H - 4, vents)
+
+    # ---------- lid (built in place on top of the base, turned over afterwards)
+    li = Part(g)
+    top0, top1 = H, H + p["lid_t"]
+    li.add(top0, top1, outline)
+    lip_out = g.rrect(0, 0, L - 2 * p["lip_clear"], W - 2 * p["lip_clear"], 1.0)
+    lip_in = g.rrect(0, 0, L - 2 * (p["lip_clear"] + p["lip_t"]), W - 2 * (p["lip_clear"] + p["lip_t"]), 1.0)
+    li.add(H - p["lip_h"], top0 + 0.01, lip_out & ~lip_in)
+    sy = p["pcb_w"] / 2 - p["term_screw_in"]
+    slots = np.zeros_like(outline)
+    for s in (-1, 1): slots |= g.rrect(0, s * sy, p["term_row_len"] + 1, p["slot_w"], p["slot_w"] / 2 - 0.01)
+    li.sub(H - p["lip_h"] - 1, top1 + 1, slots)
+    if p["win_l"] > 0: li.sub(H - p["lip_h"] - 1, top1 + 1, g.rrect(p["win_x"], 0, p["win_l"], p["win_w"], 2.0))
+    for x, y in posts:
+        li.sub(top0 - 1, top1 + 1, g.circle(x, y, p["lid_hole"]))
+        li.sub(top1 - p["cbore_h"], top1 + 1, g.circle(x, y, p["cbore_d"]))
+    return b, li, dict(L=L, W=W, OL=OL, OW=OW, H=H, z_pt=z_pt)
+
+# ------------------------------------------------------------------ preview
+def render(parts, path, size=(1400, 760)):
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", size, (245, 247, 250)); d = ImageDraw.Draw(img)
+    az, el = np.radians(-35), np.radians(32)
+    R = np.array([[np.cos(az), -np.sin(az), 0], [np.sin(az) * np.sin(el), np.cos(az) * np.sin(el), np.cos(el)],
+                  [np.sin(az) * np.cos(el), np.cos(az) * np.cos(el), -np.sin(el)]])
+    light = np.array([0.35, -0.55, 0.75]); light /= np.linalg.norm(light)
+    allp = []
+    for T, off, col in parts:
+        V = (T + off) @ R.T
+        allp.append((V, T, col))
+    pts = np.concatenate([a[0].reshape(-1, 3) for a in allp])
+    mn, mx = pts[:, :2].min(0), pts[:, :2].max(0)
+    sc = min((size[0] - 60) / (mx[0] - mn[0]), (size[1] - 60) / (mx[1] - mn[1]))
+    faces = []
+    for V, T, col in allp:
+        n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+        vis = (n @ R.T)[:, 2] < 0
+        shade = 0.35 + 0.65 * np.clip(n @ light, 0, 1)
+        for k in np.flatnonzero(vis):
+            faces.append((V[k, :, 2].max(), V[k, :, :2], shade[k], col))
+    faces.sort(key=lambda f: -f[0])
+    for _, xy, s, col in faces:
+        q = [(30 + (x - mn[0]) * sc, size[1] - 30 - (y - mn[1]) * sc) for x, y in xy]
+        c = tuple(int(v * s) for v in col); d.polygon(q, fill=c, outline=c)
+    img.save(path)
+
+# ------------------------------------------------------------------ main
+if __name__ == "__main__":
+    here = Path(__file__).resolve().parent
+    base, lid, dims = build(P)
+    Tb, Tl = mesh(base), mesh(lid)
+    # lid turned over for printing (top face on the bed, lip pointing up)
+    Tl_print = Tl.copy(); Tl_print[:, :, 2] = -Tl_print[:, :, 2]; Tl_print[:, :, 1] = -Tl_print[:, :, 1]
+    Tl_print[:, :, 2] -= Tl_print[:, :, 2].min()
+    write_stl(here / "base.stl", Tb, "ESP32 terminal enclosure base")
+    write_stl(here / "lid.stl", Tl_print, "ESP32 terminal enclosure lid")
+    for nm, T, part in (("base", Tb, base), ("lid", Tl, lid)):
+        print(f"{nm}: {len(T)} triangles, mesh volume {mesh_volume(T)/1000:.2f} cm3, model volume {volume_of(part)/1000:.2f} cm3")
+    print("outside {OL:.1f} x {OW:.1f} mm, base height {H:.1f} mm".format(**dims))
+    lift = np.array([0, 0, 18.0])
+    render([(Tb, np.zeros(3), (90, 150, 230)), (Tl, lift, (250, 170, 70))], here / "preview.png")
+    render([(Tb, np.zeros(3), (90, 150, 230))], here / "preview_base.png")
+    print("wrote base.stl, lid.stl, preview.png, preview_base.png")
