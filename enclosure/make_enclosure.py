@@ -254,6 +254,15 @@ if __name__ == "__main__":
     Tl_print[:, :, 2] -= Tl_print[:, :, 2].min()
     write_stl(here / "base.stl", Tb, "ESP32 terminal enclosure base")
     write_stl(here / "lid.stl", Tl_print, "ESP32 terminal enclosure lid")
+    # both parts side by side on one plate (10 mm apart)
+    gap = 10.0
+    Tl_side = Tl_print.copy()
+    Tl_side[:, :, 1] += (Tb[:, :, 1].max() - Tl_side[:, :, 1].min()) + gap
+    both = np.concatenate([Tb, Tl_side])
+    both[:, :, :2] -= (both[:, :, :2].reshape(-1, 2).max(0) + both[:, :, :2].reshape(-1, 2).min(0)) / 2
+    write_stl(here / "both_parts_one_plate.stl", both, "ESP32 terminal enclosure base + lid")
+    ext = both.reshape(-1, 3).max(0) - both.reshape(-1, 3).min(0)
+    print(f"one plate: {ext[0]:.1f} x {ext[1]:.1f} mm footprint")
     for nm, T, part in (("base", Tb, base), ("lid", Tl, lid)):
         print(f"{nm}: {len(T)} triangles, mesh volume {mesh_volume(T)/1000:.2f} cm3, model volume {volume_of(part)/1000:.2f} cm3")
     print("outside {OL:.1f} x {OW:.1f} mm, base height {H:.1f} mm".format(**dims))
