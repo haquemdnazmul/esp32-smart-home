@@ -45,7 +45,7 @@ P = dict(
 
     # enclosure (outside size of the base box)
     inner_h=60.0,        # inside height, floor to underside of the lid
-    boss=7.0, boss_len=14.0,   # lid-screw bosses in the inside corners
+    boss=5.5, boss_len=10.0,   # lid-screw bosses in the inside corners
     # perfboard screwed under the lid (4 x 6 cm prototype board); set lpcb_l=0 for none
     lpcb_l=60.0, lpcb_w=40.0, lpcb_hx=56.0, lpcb_hy=36.0,
     lpcb_x=0.0, lpcb_y=0.0, lpcb_standoff=6.0, lpcb_standoff_d=5.0,
@@ -54,7 +54,7 @@ P = dict(
     wall=2.2, floor=2.0, lid_t=2.4,
     lip_h=2.5, lip_t=1.6, lip_clear=0.3,
     slot_w=4.6,          # screwdriver slot width (fits a 3 mm driver)
-    post_d=8.0, lid_hole=3.4, cbore_d=6.4, cbore_h=1.6, post_depth=12.0,
+    post_d=8.0, lid_hole=3.4, cbore_d=6.4, cbore_h=1.6, post_depth=9.0,
     tab_len=11.0, tab_w=16.0, tab_t=3.0, tab_hole=4.5,
     res=0.1,             # model resolution (0.1 mm)
 )
