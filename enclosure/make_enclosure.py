@@ -34,11 +34,13 @@ P = dict(
     term_h=10.0,         # top of the terminal block above the board
     wire_z0=1.5,         # wire opening: from this height above the board ...
     wire_z1=7.5,         # ... up to this height (not used when wire_top > 0)
+    wire_bottom=True,    # side wire slots at board level (wire_z0..wire_z1 above the board)
+    lid_slots=False,     # screwdriver slots in the lid
     wire_top=10.0,       # side wire slots: open notch from the top rim down this far (0 = slot at board level)
 
     # ESP32 DevKit plugged into the adapter's female headers
     esp_top=19.0,        # highest part above the adapter board (header + DevKit + module)
-    usb_z0=20.0, usb_z1=30.0, # USB-C opening: from / to this height above the inside floor (measured: port centre 16 mm)
+    usb_z0=15.0, usb_z1=25.0, # USB-C opening: from / to this height above the inside floor (measured: port centre 16 mm)
     usb_y=0.0,           # opening centre offset across the width (0 = centred)
     usb_w=15.0,          # opening width
     win_l=0.0, win_w=20.0, win_x=2.0,    # lid window over the ESP32 (0 = none; the perfboard is there now)
@@ -54,7 +56,7 @@ P = dict(
     wall=2.2, floor=2.0, lid_t=2.4,
     lip_h=2.5, lip_t=1.6, lip_clear=0.3,
     slot_w=4.6,          # screwdriver slot width (fits a 3 mm driver)
-    post_d=8.0, lid_hole=3.4, cbore_d=6.4, cbore_h=1.6, post_depth=9.0,
+    post_d=8.0, lid_hole=3.2, cbore_d=0.0, cbore_h=1.6, post_depth=9.0,
     tab_len=11.0, tab_w=16.0, tab_t=3.0, tab_hole=4.5,
     res=0.1,             # model resolution (0.1 mm)
 )
@@ -215,7 +217,7 @@ def build(p):
         wall_y = g.rect(-half, half, -OW, OW) & outline & ~inner
         wall_y &= (np.abs(g.Y) > W / 2 - 0.5)
         b.sub(H - p["wire_top"], H + 1, wall_y)
-    else:
+    if p["wire_bottom"]:
         wall_y = g.rect(bx - p["term_row_len"] / 2, bx + p["term_row_len"] / 2, -OW, OW) & outline & ~inner
         wall_y &= (np.abs(g.Y) > W / 2 - 0.5)
         b.sub(z_pt + p["wire_z0"], z_pt + p["wire_z1"], wall_y)
@@ -239,8 +241,9 @@ def build(p):
     li.add(H - p["lip_h"], top0 + 0.01, lip)
     sy_ = p["pcb_w"] / 2 - p["term_screw_in"]
     slots = np.zeros_like(outline)
-    for sgn in (-1, 1): slots |= g.rrect(bx, sgn * sy_, p["term_row_len"] + 1, p["slot_w"], p["slot_w"] / 2 - 0.01)
-    li.sub(H - p["lip_h"] - 1, top1 + 1, slots)
+    if p["lid_slots"]:
+        for sgn in (-1, 1): slots |= g.rrect(bx, sgn * sy_, p["term_row_len"] + 1, p["slot_w"], p["slot_w"] / 2 - 0.01)
+    if slots.any(): li.sub(H - p["lip_h"] - 1, top1 + 1, slots)
     if p["win_l"] > 0: li.sub(H - p["lip_h"] - 1, top1 + 1, g.rrect(p["win_x"], 0, p["win_l"], p["win_w"], 2.0))
     # standoffs for the perfboard under the lid
     if p["lpcb_l"] > 0:
@@ -252,7 +255,7 @@ def build(p):
         assert not overlap.any(), "the lid PCB would cover a screwdriver slot"
     for x, y in post_xy:
         li.sub(top0 - 1, top1 + 1, g.circle(x, y, p["lid_hole"]))
-        li.sub(top1 - p["cbore_h"], top1 + 1, g.circle(x, y, p["cbore_d"]))
+        if p["cbore_d"] > 0: li.sub(top1 - p["cbore_h"], top1 + 1, g.circle(x, y, p["cbore_d"]))
     return b, li, dict(L=L, W=W, OL=OL, OW=OW, H=H, z_pt=z_pt, bx=bx,
                        driver=H + p["lid_t"] - (z_pt + p["term_h"]), space=H - (z_pt + p["esp_top"]))
 
