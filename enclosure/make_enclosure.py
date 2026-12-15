@@ -33,11 +33,12 @@ P = dict(
     term_screw_in=3.5,   # screw centre distance from the board's long edge
     term_h=10.0,         # top of the terminal block above the board
     wire_z0=1.5,         # wire opening: from this height above the board ...
-    wire_z1=7.5,         # ... up to this height
+    wire_z1=7.5,         # ... up to this height (not used when wire_top > 0)
+    wire_top=10.0,       # side wire slots: open notch from the top rim down this far (0 = slot at board level)
 
     # ESP32 DevKit plugged into the adapter's female headers
     esp_top=19.0,        # highest part above the adapter board (header + DevKit + module)
-    usb_z0=10.0, usb_z1=20.0, # USB-C opening: from / to this height above the inside floor (measured: port centre 16 mm)
+    usb_z0=20.0, usb_z1=30.0, # USB-C opening: from / to this height above the inside floor (measured: port centre 16 mm)
     usb_y=0.0,           # opening centre offset across the width (0 = centred)
     usb_w=15.0,          # opening width
     win_l=0.0, win_w=20.0, win_x=2.0,    # lid window over the ESP32 (0 = none; the perfboard is there now)
@@ -209,9 +210,15 @@ def build(p):
         b.add(z_boss - k * step, z_boss - (k - 1) * step + 0.001, corner_sq(s - k * step))
     for x, y in post_xy: b.sub(H - p["post_depth"], H + 1, g.circle(x, y, p["screw_pilot"]))
     # wire slots in both long walls, in line with the terminal openings
-    wall_y = g.rect(bx - p["term_row_len"] / 2, bx + p["term_row_len"] / 2, -OW, OW) & outline & ~inner
-    wall_y &= (np.abs(g.Y) > W / 2 - 0.5)
-    b.sub(z_pt + p["wire_z0"], z_pt + p["wire_z1"], wall_y)
+    if p["wire_top"] > 0:   # open notch from the top rim, kept clear of the corner screw bosses
+        half = min(p["term_row_len"] / 2, L / 2 - s - 1.0)
+        wall_y = g.rect(-half, half, -OW, OW) & outline & ~inner
+        wall_y &= (np.abs(g.Y) > W / 2 - 0.5)
+        b.sub(H - p["wire_top"], H + 1, wall_y)
+    else:
+        wall_y = g.rect(bx - p["term_row_len"] / 2, bx + p["term_row_len"] / 2, -OW, OW) & outline & ~inner
+        wall_y &= (np.abs(g.Y) > W / 2 - 0.5)
+        b.sub(z_pt + p["wire_z0"], z_pt + p["wire_z1"], wall_y)
     # USB-C opening in the -x end wall
     usb = g.rect(-OL / 2 - 1, -L / 2 + 0.5, p["usb_y"] - p["usb_w"] / 2, p["usb_y"] + p["usb_w"] / 2)
     b.sub(p["floor"] + p["usb_z0"], p["floor"] + p["usb_z1"], usb)
