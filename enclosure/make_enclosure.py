@@ -24,6 +24,7 @@ P = dict(
     pcb_w=63.0,          # width (terminal row to terminal row) - measured by the user
     pcb_t=1.6,           # thickness
     hole_inset=3.5,      # mounting-hole centre distance from each board edge
+    hole_dx=0.0, hole_dy=0.0,  # or: hole spacing along the length / across the width (0 = use hole_inset)
     standoff_h=5.0,      # gap under the board
     standoff_d=6.0,
     screw_pilot=2.6,     # M3 self-tapping pilot hole (use 2.2 for M2.5)
@@ -166,6 +167,17 @@ def write_stl(path, T, name):
 def mesh_volume(T):
     return np.einsum("ij,ij->i", T[:, 0], np.cross(T[:, 1], T[:, 2])).sum() / 6
 
+# Other boards: only the differences from P. Run   python make_enclosure.py s3   to build one.
+VARIANTS = {
+    # YD-ESP32-S3 (N16R8, 44-pin, two USB-C ports) on its "TERMINAL ADAPTER FOR YD-ESP32-S3 44P"
+    "s3": dict(
+        pcb_l=79.5, pcb_w=70.0,          # adapter board (seller's spec)
+        hole_dx=72.5, hole_dy=32.0,      # M3 holes, 3.0 mm, spacing from the seller's spec / photo
+        term_row_len=76.0,               # 22 terminals at 3.5 mm pitch per side
+        usb_w=28.0,                      # one opening for both USB-C ports (port centres about 12 mm apart)
+    ),
+}
+
 # ------------------------------------------------------------------ the enclosure
 def build(p):
     L, W = p["pcb_l"] + 2 * p["clear"], p["pcb_w"] + 2 * p["clear"]       # inside = board + clearance
@@ -199,7 +211,8 @@ def build(p):
         tabs |= g.rrect(sgn * (OL / 2 + p["tab_len"] / 2 - 0.5), 0, p["tab_len"] + 1, p["tab_w"], 2.0)
         tab_holes |= g.circle(sgn * (OL / 2 + p["tab_len"] / 2), 0, p["tab_hole"])
     b.add(0, p["tab_t"], tabs); b.sub(0, p["tab_t"], tab_holes)
-    hx, hy = p["pcb_l"] / 2 - p["hole_inset"], p["pcb_w"] / 2 - p["hole_inset"]
+    hx = p["hole_dx"] / 2 if p["hole_dx"] else p["pcb_l"] / 2 - p["hole_inset"]
+    hy = p["hole_dy"] / 2 if p["hole_dy"] else p["pcb_w"] / 2 - p["hole_inset"]
     for sx, sy in corners:
         x, y = bx + sx * hx, sy * hy
         b.add(p["floor"] - 0.01, z_pb, g.circle(x, y, p["standoff_d"]))
@@ -289,7 +302,12 @@ def render(parts, path, size=(1400, 760)):
 
 # ------------------------------------------------------------------ main
 if __name__ == "__main__":
+    import sys
     here = Path(__file__).resolve().parent
+    variant = sys.argv[1] if len(sys.argv) > 1 else ""
+    if variant:                       # e.g. "s3": files go to enclosure/esp32-s3/
+        P = {**P, **VARIANTS[variant]}
+        here = here / ("esp32-" + variant); here.mkdir(exist_ok=True)
     base, lid, dims = build(P)
     Tb, Tl = mesh(base), mesh(lid)
     # lid turned over for printing (top face on the bed, lip pointing up)

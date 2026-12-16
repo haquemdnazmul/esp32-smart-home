@@ -65,3 +65,22 @@ Measure with a caliper and change these numbers in `make_enclosure.py`:
 | `usb_z0`, `usb_z1`, `usb_w` | 15, 25, 15 | USB-C opening: bottom and top above the inside floor, and width (centred) |
 
 If you don't have a caliper, print just the lid first (about 50 min) and lay it on the board as a test fit.
+
+## ESP32-S3 version (`esp32-s3/`)
+
+For the **YD-ESP32-S3 N16R8** (44-pin, two USB-C ports) on its **"TERMINAL ADAPTER FOR YD-ESP32-S3 44P"**.
+Build it with `python make_enclosure.py s3`; the files go to `esp32-s3/` (`base.stl`, `lid.stl`, `both_parts_one_plate.stl`).
+
+| | Length | Width | Height |
+|---|---|---|---|
+| Adapter board (seller's spec) | 79.5 mm | 70 mm | |
+| **Inside** | **81.1 mm** | **71.6 mm** | **60 mm** |
+| **Outside, base** | **85.5 mm** | **76 mm** | **62 mm** |
+| Outside, closed with the lid | 85.5 | 76 | **64.4** |
+| Including the 2 wall tabs | 107.5 | 76 | |
+
+- Board screw posts for **M3**, **72.5 × 32 mm** apart (the adapter's 3.0 mm holes).
+- **One USB-C opening for both ports**: 28 mm wide, centred, 15–25 mm above the inside floor (same height as the ESP32 box).
+- Side wire slots 76 mm long (22 terminals per side), top notches, lid, perfboard mounts and lid screws as in the ESP32 box.
+- About 8.5 h and ~66 g, no supports (106 × 162 mm on the plate).
+- The hole spacing comes from the seller's spec and photos, not a caliper: check it on the real board before printing, and change `hole_dx` / `hole_dy` in `VARIANTS["s3"]` if needed.
